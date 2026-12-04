@@ -30,8 +30,9 @@ export const ClientRequests = () => {
   const [open, setOpen] = useState(false);
   const [reviewReq, setReviewReq] = useState(null);
   const mine = items?.filter((r) => r.client_id === me.user_id && !r.parent_request_id) ?? null;
-  const active = mine?.filter((r) => ["pendente", "preenchido", "aceito", "em_andamento"].includes(r.status)) ?? null;
-  const history = mine?.filter((r) => ["concluido", "cancelado"].includes(r.status)) ?? null;
+  const awaitingStart = mine?.filter((r) => r.status === "preenchido" && !r.is_expired) ?? null;
+  const active = mine?.filter((r) => ["pendente", "aceito", "em_andamento"].includes(r.status) && !(r.status === "pendente" && r.is_expired)) ?? null;
+  const history = mine?.filter((r) => ["concluido", "cancelado"].includes(r.status) || (r.is_expired && ["pendente", "preenchido"].includes(r.status))) ?? null;
   const newBtn = (
     <Button onClick={() => setOpen(true)} className="rounded-none" data-testid="create-service-request-button">
       <Plus className="h-4 w-4" /> Novo pedido
@@ -59,10 +60,14 @@ export const ClientRequests = () => {
       <Tabs defaultValue="ativos">
         <TabsList className="rounded-none bg-muted/70 p-1">
           <TabsTrigger value="ativos" className="rounded-none px-5" data-testid="client-tab-active">Ativos {active ? `(${active.length})` : ""}</TabsTrigger>
+          <TabsTrigger value="aguardando" className="rounded-none px-5">Aguardando início {awaitingStart ? `(${awaitingStart.length})` : ""}</TabsTrigger>
           <TabsTrigger value="historico" className="rounded-none px-5" data-testid="client-tab-history">Histórico</TabsTrigger>
         </TabsList>
         <TabsContent value="ativos" className="mt-6">
           <RequestList items={active} {...props} empty={<EmptyState icon={ClipboardList} title="Nenhum pedido ativo" text="Precisa de um eletricista, diarista ou designer? Publique agora." action={newBtn} testid="client-requests-empty" />} />
+        </TabsContent>
+        <TabsContent value="aguardando" className="mt-6">
+          <RequestList items={awaitingStart} {...props} empty={<EmptyState icon={ClipboardList} title="Nenhuma vaga preenchida aguardando início" text="Vagas preenchidas vão aparecer aqui até o horário do serviço." />} />
         </TabsContent>
         <TabsContent value="historico" className="mt-6">
           <RequestList items={history} {...props} empty={<EmptyState icon={ClipboardList} title="Sem histórico ainda" testid="client-history-empty" />} />
