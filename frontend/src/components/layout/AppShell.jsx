@@ -127,12 +127,12 @@ const MOBILE_NAV = [NAV[0], NAV[2], { id: "publish" }, NAV[3], NAV[4]];
 const BottomNav = ({ unread, onPublish }) => (
   <nav aria-label="Navegação principal no celular" className="fixed inset-x-2 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 grid grid-cols-5 gap-1 rounded-xl border border-border/60 bg-card/95 p-1 shadow-[0_12px_40px_-12px_rgba(15,23,42,0.35)] backdrop-blur-xl lg:hidden">
     {MOBILE_NAV.map(({ to, label, icon: Icon, id }) => id === "publish" ? (
-      <button key={id} type="button" onClick={onPublish} aria-label="Criar publicação" data-testid="bottom-nav-publish" className="mx-auto flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-lg border border-primary/60 bg-primary/15 text-foreground shadow-sm transition-colors hover:bg-primary/25 focus-visible:ring-2 focus-visible:ring-ring">
+      <button key={id} type="button" onClick={onPublish} aria-label="Criar publicação" data-testid="bottom-nav-publish" className="motion-tap mx-auto flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-lg border border-primary/60 bg-primary/15 text-foreground shadow-sm transition-colors hover:bg-primary/25 focus-visible:ring-2 focus-visible:ring-ring">
         <Plus aria-hidden="true" className="h-6 w-6 stroke-[2.5]" /><span className="text-[9px] font-bold leading-tight">Publicar</span>
       </button>
     ) : (
       <NavLink key={id} to={to} data-testid={`bottom-nav-${id}`} aria-label={label}
-        className={({isActive}) => cn("relative flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1 text-[9px] font-medium leading-tight transition-colors focus-visible:ring-2 focus-visible:ring-ring",isActive ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground")}>
+        className={({isActive}) => cn("motion-tap relative flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1 text-[9px] font-medium leading-tight transition-colors focus-visible:ring-2 focus-visible:ring-ring",isActive ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground")}>
         <Icon aria-hidden="true" className="h-[18px] w-[18px]" />{label}
         {id === "chat" && <Dot n={unread} className="absolute right-2 top-1" />}
       </NavLink>
