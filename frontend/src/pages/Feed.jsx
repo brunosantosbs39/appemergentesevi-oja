@@ -36,13 +36,13 @@ export default function Feed() {
     <div className="motion-page mx-auto w-full max-w-3xl">
       <section className="min-w-0">
         <h1 className="sr-only">Feed</h1>
-        <Link to="/carteira" data-testid="feed-wallet-balance" className="motion-tap mb-4 flex min-h-20 items-center gap-3 rounded-2xl border border-primary/20 bg-primary/15 p-4 text-foreground transition-colors hover:bg-primary/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
+        <Link to="/carteira" data-testid="feed-wallet-balance" className="sj-feed-wallet motion-tap mb-4 flex min-h-20 items-center gap-3 rounded-2xl border border-primary/20 bg-primary/15 p-4 text-foreground transition-colors hover:bg-primary/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
           <Wallet className="h-7 w-7 shrink-0" aria-hidden="true" />
           <span className="flex flex-col"><span className="text-sm font-medium">Saldo da carteira</span><strong className="text-xl">{formattedBalance ?? (balance.isError ? "Consultar saldo" : <span className="inline-block h-5 w-24 animate-pulse rounded bg-primary/15 align-middle" aria-label="Carregando saldo" />)}</strong></span>
         </Link>
         <CategoryChips searchOnly animatedPrompt value={cat} onChange={setCat} testid="feed-category-chip" />
         <div className="mt-3 hidden justify-end lg:flex">
-          <Button onClick={() => setOpen(true)} className="min-h-11 rounded-xl" data-testid="create-post-trigger-button">
+          <Button onClick={() => setOpen(true)} className="sj-gradient-action min-h-11 rounded-xl" data-testid="create-post-trigger-button">
             <ImagePlus className="h-4 w-4" /> Nova postagem
           </Button>
         </div>
