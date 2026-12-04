@@ -47,15 +47,15 @@ export const CategoryChips = ({ value, onChange, includeAll = true, multiple = f
   return (
     <div className="min-w-0 space-y-3">
       <label htmlFor={searchId} className={animatedPrompt ? "sr-only" : "block text-sm font-medium"}>{animatedPrompt ? prompt : "Pesquisar categorias e áreas de atuação"}</label>
-      <div className="relative max-w-xl">
-        <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-3 h-5 w-5 text-muted-foreground" />
+      <div className="relative w-full">
+        <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-muted-foreground" />
         <input id={searchId} type="search" value={query} onChange={event => { setQuery(event.target.value); if (searchOnly && !event.target.value) onChange("todos"); }}
           placeholder={animatedPrompt ? (focused ? prompt : hint) : "Ex.: eletricista, limpeza, shows..."}
           onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
           autoComplete="off" maxLength={100} data-testid={testid + "-search"}
-          className="min-h-11 w-full rounded-none border border-border bg-card py-2 pl-10 pr-12 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+          className="min-h-12 w-full rounded-2xl border border-border bg-card py-3 pl-11 pr-12 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring" />
         {query && <button type="button" onClick={() => { setQuery(""); if (searchOnly) onChange("todos"); }} aria-label="Limpar pesquisa de categorias"
-          className="absolute right-0 top-0 grid h-11 w-11 place-items-center"><X aria-hidden="true" className="h-4 w-4" /></button>}
+          className="absolute right-0 top-0 grid h-12 w-12 place-items-center"><X aria-hidden="true" className="h-4 w-4" /></button>}
       </div>
       {!searchOnly && selected.length > 0 && query && <p className="text-xs text-muted-foreground">Seleção atual: {selected.map(item => item.label).join(", ")}. Pesquisar não altera sua seleção.</p>}
       {(!searchOnly || (query.trim() && selected[0]?.label !== query)) && <div className={cn("sj-category-options flex gap-2", multiple || query ? "flex-wrap" : "no-scrollbar -mx-1 overflow-x-auto px-1 pb-1")}>
