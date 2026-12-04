@@ -24,6 +24,7 @@ export const ApplicationsPanel = ({ request, onUpdated }) => {
   };
   if (request.direct_invitation) return request.status === "pendente" ? <p>Aguardando o aceite do profissional.</p> : null;
   if (!request.applications?.length) return <p className="text-sm text-muted-foreground">Nenhuma candidatura recebida ainda. Mais de um profissional pode se candidatar à mesma vaga.</p>;
+  const vacancyFull = request.status === "preenchido" || (request.staffing_version && Number(request.filled_slots || 0) >= Number(request.worker_count || 1));
   const awaiting = request.applications.filter(a => a.status === "pending");
   const candidates = [...request.applications].sort((a, b) => {
     if (a.status === "pending" && b.status !== "pending") return -1;
@@ -53,9 +54,9 @@ export const ApplicationsPanel = ({ request, onUpdated }) => {
       <p className="text-sm">{a.negotiated_budget != null ? `Valor negociado: ${brl(a.negotiated_budget)}` : `Valor anunciado: ${brl(request.budget)}`}</p>
       <div className="grid grid-cols-2 gap-2">
         <div className="col-span-2 sm:col-span-1">
-          <ContactButton userId={a.professional_id} requestId={request.id} label="Conversar" className="min-h-11 w-full min-w-0 rounded-lg px-3 text-sm" />
+          {vacancyFull ? <span className="flex min-h-11 items-center justify-center rounded-lg border border-border bg-muted px-2 text-xs text-muted-foreground" aria-label="Contato encerrado para esta vaga">Contato encerrado</span> : <ContactButton userId={a.professional_id} requestId={request.id} label="Conversar" className="min-h-11 w-full min-w-0 rounded-lg px-3 text-sm" />}
         </div>
-        {request.status === "pendente" && !request.is_expired && a.status === "pending" && <>
+        {!vacancyFull && request.status === "pendente" && !request.is_expired && a.status === "pending" && <>
           <Button type="button" disabled={!!busy} onClick={() => decide(a.professional_id, "approved")} className="min-h-11 min-w-0 rounded-lg px-3 text-sm">{busy === a.professional_id && <Loader2 className="h-4 w-4 animate-spin" />}Aprovar</Button>
           <Button type="button" variant="outline" disabled={!!busy} onClick={() => decide(a.professional_id, "declined")} className="min-h-11 min-w-0 rounded-lg px-3 text-sm">Recusar</Button>
         </>}
