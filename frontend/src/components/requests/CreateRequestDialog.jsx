@@ -112,7 +112,7 @@ export const RequestForm = ({ targetPro, onCreated, onClose }) => {
         <Input value={f.title} onChange={set("title")} maxLength={100} placeholder="Ex.: Trocar chuveiro queimado" data-testid="request-title-input" />
       </Field>
       {<div className="grid gap-3 sm:grid-cols-2">
-        <label>Data do serviço<Input type="date" min={new Date().toLocaleDateString("en-CA")} value={f.service_date} onChange={selectDate} required /></label>
+        <label>Data do serviço<Input type="date" value={f.service_date} onChange={selectDate} required /></label>
         <label>Hora de início<Input ref={timeInput} type="time" value={f.service_time} onChange={set("service_time")} required /></label>
       </div>}
       <p className="text-xs text-muted-foreground">Horário local deste aparelho. A publicação recebe candidaturas somente até o início marcado; compromissos aprovados continuam acessíveis depois disso.</p>
