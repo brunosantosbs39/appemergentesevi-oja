@@ -10,11 +10,11 @@ import { UserAvatar } from "@/components/common/UserAvatar";
 import { RatingBadge } from "@/components/common/StarRating";
 
 const Party = ({ user, label }) => (
-  <Link to={`/perfil/${user.user_id}`} className="mt-4 flex items-center gap-3 rounded-none bg-card p-2.5 transition-colors hover:bg-card" data-testid="service-request-party-link">
-    <UserAvatar user={user} className="h-9 w-9" />
+  <Link to={`/perfil/${user.user_id}`} className="flex min-h-14 items-center gap-3 rounded-xl bg-card px-2 py-2 transition-colors hover:bg-muted/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring" data-testid="service-request-party-link">
+    <UserAvatar user={user} className="h-11 w-11" />
     <div className="min-w-0 flex-1">
       <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">{label}</p>
-      <p className="truncate text-sm font-semibold text-foreground">{user.name}</p>
+      <p className="truncate text-base font-semibold text-foreground">{user.name}</p>
     </div>
     <RatingBadge avg={user.rating_avg} count={user.rating_count} />
   </Link>
@@ -45,29 +45,29 @@ export const RequestCard = ({ request: r, me, children }) => {
           {r.staffing_version && <p className="mt-2 text-sm">{r.filled_slots || 0} de {r.worker_count} posições preenchidas · valor por profissional</p>}
           {r.parent_request_id && <p className="mt-2 text-xs text-muted-foreground">{iAmClient ? "Você contratou este serviço" : "Você trabalha neste serviço"}</p>}
           {r.description && <p className="mt-1 line-clamp-3 text-sm text-foreground">{r.description}</p>}
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-base text-muted-foreground">
-            <span className="inline-flex items-center gap-1 font-semibold text-foreground" data-testid="service-request-budget">
-              <Wallet className="h-4 w-4 text-foreground" /> {brl(r.agreed_budget ?? r.my_application?.negotiated_budget ?? r.budget)}
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-base leading-relaxed text-muted-foreground">
+            <span className="inline-flex basis-full items-center gap-2 font-semibold text-foreground" data-testid="service-request-budget">
+              <Wallet className="h-5 w-5 shrink-0 text-foreground" /> {brl(r.agreed_budget ?? r.my_application?.negotiated_budget ?? r.budget)}
             </span>
-            {r.service_date && r.service_time && <span className="inline-flex items-center gap-1"><CalendarDays className="h-4 w-4 shrink-0" /> Agendado para {r.service_date.split("-").reverse().join("/")} às {r.service_time}</span>}
-            {r.address && <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" /> {r.address}</span>}
+            {r.service_date && r.service_time && <span className="inline-flex basis-full items-center gap-2"><CalendarDays className="h-4 w-4 shrink-0" /> Agendado para {r.service_date.split("-").reverse().join("/")} às {r.service_time}</span>}
+            {r.address && <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4 shrink-0" /> {r.address}</span>}
             {r.distance_km != null && (
               <span className="inline-flex items-center gap-1" data-testid="service-request-distance">
-                <Navigation className="h-4 w-4" /> {km(r.distance_km)}
+                <Navigation className="h-4 w-4 shrink-0" /> {km(r.distance_km)}
               </span>
             )}
             {r.expires_at && <span>{r.is_expired ? "Prazo encerrado" : "Candidaturas até"}: {new Date(r.expires_at).toLocaleString("pt-BR")}</span>}
-            <span className="inline-flex items-center gap-1"><Clock className="h-4 w-4" /> {ago(r.created_at)}</span>
+            <span className="inline-flex items-center gap-1"><Clock className="h-4 w-4 shrink-0" /> {ago(r.created_at)}</span>
           </div>
         </div>
-        {r.image && <img src={imgUrl(r.image)} alt="" className="hidden h-20 w-20 rounded-none object-cover sm:block" />}
+        {r.image && <img src={imgUrl(r.image)} alt="" className="hidden h-20 w-20 rounded-xl object-cover sm:block" />}
       </div>
       {!other && iAmClient && r.status === "pendente" && !r.direct_invitation && (
         <p className="mt-4 flex items-center gap-2 rounded-none bg-amber-50 p-3 text-sm text-amber-800">
           <span className="radar-dot" /> Aguardando candidaturas. Você escolhe e aprova o profissional.
         </p>
       )}
-      {!iAmClient && r.status === "pendente" && !r.direct_invitation && <ContactButton userId={r.client_id} requestId={r.id} label="Conversar com o anunciante" className="mt-4 w-full" testid="vacancy-chat-button" />}
+      {!iAmClient && r.status === "pendente" && !r.direct_invitation && <ContactButton userId={r.client_id} requestId={r.id} label="Conversar com o anunciante" className="mt-5 min-h-12 w-full" testid="vacancy-chat-button" />}
       <ApplyButton request={r} />
       {r.attendance_policy_version && <div className="mt-3 rounded-xl border border-border p-3 text-xs space-y-1">
         <p>Início combinado: {new Date(r.service_start_at).toLocaleString("pt-BR")} (horário deste aparelho).</p>
