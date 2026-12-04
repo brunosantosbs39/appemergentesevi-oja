@@ -56,7 +56,9 @@ export const ProRequests = () => {
     availableOffset.current = 0; setAvailable(null); setMoreAvailable(false);
     loadAvailable().catch(() => setAvailable([]));
     const t = setInterval(() => document.visibilityState === "visible" && loadAvailable().catch(() => {}), 15000);
-    return () => clearInterval(t);
+    const onPullRefresh = () => loadAvailable().catch(() => {});
+    window.addEventListener("app:pull-refresh", onPullRefresh);
+    return () => { clearInterval(t); window.removeEventListener("app:pull-refresh", onPullRefresh); };
   }, [loadAvailable]);
 
   const applications = items?.filter((r) => r.my_application && r.professional_id !== me.user_id) ?? null;
