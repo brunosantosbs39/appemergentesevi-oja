@@ -53,7 +53,7 @@ export const CategoryChips = ({ value, onChange, includeAll = true, multiple = f
           placeholder={animatedPrompt ? (focused ? prompt : hint) : "Ex.: eletricista, limpeza, shows..."}
           onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
           autoComplete="off" maxLength={100} data-testid={testid + "-search"}
-          className="min-h-12 w-full rounded-2xl border border-border bg-card py-3 pl-11 pr-12 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+          className="min-h-12 w-full rounded-2xl border border-border bg-card py-3 pl-11 pr-12 text-base text-foreground placeholder:text-[11px] min-[390px]:placeholder:text-xs sm:placeholder:text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
         {query && <button type="button" onClick={() => { setQuery(""); if (searchOnly) onChange("todos"); }} aria-label="Limpar pesquisa de categorias"
           className="absolute right-0 top-0 grid h-12 w-12 place-items-center"><X aria-hidden="true" className="h-4 w-4" /></button>}
       </div>
