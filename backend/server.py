@@ -279,6 +279,15 @@ def expiration_iso(value):
     return value.astimezone(timezone.utc).isoformat()
 
 
+def vacancy_is_full(request: dict) -> bool:
+    """A filled vacancy must not accept new applicants or vacancy-specific contacts."""
+    if request.get("status") == "preenchido":
+        return True
+    if request.get("staffing_version"):
+        return (request.get("filled_slots") or 0) >= (request.get("worker_count") or 1)
+    return request.get("status") == "aceito"
+
+
 def vacancy_open_query():
     """Keep vacancies visible only until their application deadline AND service start.
 
@@ -865,7 +874,8 @@ async def accept_request(rid: str, me: dict = Depends(onboarded)):
     r = await db.requests.find_one_and_update(
         {"id": rid, "status": "pendente", "$and": [vacancy_open_query()], "client_id": {"$ne": uid},
          "$or": [{"target_pro_id": None}, {"target_pro_id": uid}],
-         "direct_invitation": {"$ne": True}, "applications.professional_id": {"$ne": uid}},
+         "direct_invitation": {"$ne": True}, "applications.professional_id": {"$ne": uid},
+         "$expr": {"$lt": [{"$ifNull": ["$filled_slots", 0]}, {"$ifNull": ["$worker_count", 1]}]}},
         {"$push": {"applications": application}, "$set": {"updated_at": now_iso()}},
         projection={"_id": 0}, return_document=ReturnDocument.AFTER)
     if not r:
@@ -1163,6 +1173,10 @@ async def start_conversation(body: ConversationIn, me: dict = Depends(onboarded)
             uid == request["client_id"] and body.user_id == request.get("professional_id")))
         if not visible or not matching_pair:
             raise HTTPException(404, "Pedido não encontrado para esta conversa")
+        if vacancy_is_full(request):
+            raise HTTPException(409, "Vaga preenchida. Não é possível iniciar contato por esta vaga.")
+        if request.get("status") != "pendente" or (request.get("expires_at") and request["expires_at"] <= now_iso()) or (request.get("service_start_at") and request["service_start_at"] <= now_iso()):
+            raise HTTPException(409, "Esta vaga não recebe mais novos contatos.")
         request_id = body.request_id
     conv = await get_or_create_conversation(me["user_id"], body.user_id, request_id)
     return {"id": conv["id"]}
