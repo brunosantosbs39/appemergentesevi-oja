@@ -106,16 +106,16 @@ export default function ProductionWallet({ wallet, userId }) {
     try { await navigator.clipboard.writeText(value); toast.success("Pix Copia e Cola copiado"); }
     catch { toast.error("Selecione e copie o código no campo abaixo."); }
   }
-  return <div className="min-w-0 space-y-4" data-testid="wallet-production">
+  return <div className="motion-page min-w-0 space-y-4" data-testid="wallet-production">
     <header><p className="text-xs text-muted-foreground">Seus pagamentos</p><h1 className="text-2xl font-bold">Carteira</h1></header>
-    <section className="rounded-xl border border-border bg-card p-4">
-      <p className="text-sm text-muted-foreground">Saldo disponível</p><p className="mt-1 text-2xl font-bold tabular-nums">{money(wallet.available_cents)}</p>
+    <section className="motion-card rounded-xl border border-border bg-card p-4">
+      <p className="text-sm text-muted-foreground">Saldo disponível</p><p className="motion-value mt-1 text-2xl font-bold tabular-nums">{money(wallet.available_cents)}</p>
       {wallet.pending_cents > 0 && <p className="mt-2 text-sm">A receber pelos serviços: {money(wallet.pending_cents)}</p>}
     </section>
     <nav aria-label="Áreas da carteira" className="grid grid-cols-3 gap-2">
       {Object.entries({"#adicionar-saldo":"Depositar", "#sacar-saldo":"Sacar", "#extrato":"Extrato"}).map(([to, name]) =>
         <Link key={to} to={to} aria-current={area === to ? "page" : undefined}
-          className={"flex min-h-11 min-w-0 items-center justify-center rounded-lg border px-2 py-1.5 text-sm font-semibold " + (area === to ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card")}>{name}</Link>)}
+          className={"motion-tap flex min-h-11 min-w-0 items-center justify-center rounded-lg border px-2 py-1.5 text-sm font-semibold " + (area === to ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card")}>{name}</Link>)}
     </nav>
     {area === "#adicionar-saldo" && <>
     {!wallet.enabled ? <p role="status">Depósitos Pix temporariamente indisponíveis.</p> : <form onSubmit={deposit} aria-busy={busy} id="adicionar-saldo" className="space-y-3 rounded-xl border border-border bg-card p-4">
