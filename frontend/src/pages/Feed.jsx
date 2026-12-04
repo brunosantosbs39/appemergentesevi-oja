@@ -1,9 +1,9 @@
 import { FeaturedPros } from "@/components/feed/FeaturedPros";
 import { RequestCard } from "@/components/requests/RequestCard";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ImagePlus, Loader2 } from "lucide-react";
+import { ImagePlus, Loader2, Wallet } from "lucide-react";
 import { useApi } from "@/lib/api";
 import { useMe } from "@/context/MeContext";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,9 @@ export default function Feed() {
   const [cat, setCat] = useState("todos");
   const [open, setOpen] = useState(false);
   const [hire, setHire] = useState(null);
+  const balance = useQuery({queryKey:["wallet-balance",me.user_id],queryFn:async ()=>(await api.get("/wallet/balance")).data,refetchInterval:15000});
+  const cents = balance.data?.available_cents;
+  const formattedBalance = Number.isInteger(cents) ? (cents/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"}) : null;
   const timeline = useInfiniteQuery({
     queryKey: ["regional-feed", me.user_id, me.lat, me.lng, cat],
     initialPageParam: null,
@@ -32,13 +35,17 @@ export default function Feed() {
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(190px,28%)]">
       <section className="min-w-0">
-        <div className="mb-4 flex justify-end">
+        <h1 className="sr-only">Feed</h1>
+        <Link to="/carteira" data-testid="feed-wallet-balance" className="mb-4 flex items-center gap-3 rounded-2xl border border-primary/20 bg-primary/15 p-4 text-foreground transition-colors hover:bg-primary/20">
+          <Wallet className="h-7 w-7 shrink-0" aria-hidden="true" />
+          <span className="flex flex-col"><span className="text-sm font-medium">Saldo da carteira</span><strong className="text-xl">{formattedBalance ?? (balance.isError ? "Consultar saldo" : "Carregando…")}</strong></span>
+        </Link>
+        <CategoryChips searchOnly animatedPrompt value={cat} onChange={setCat} testid="feed-category-chip" />
+        <div className="mt-4 flex justify-end">
           <Button onClick={() => setOpen(true)} className="rounded-none" data-testid="create-post-trigger-button">
             <ImagePlus className="h-4 w-4" /> Nova postagem
           </Button>
         </div>
-        <h1 className="sr-only">Feed</h1>
-        <CategoryChips searchOnly animatedPrompt value={cat} onChange={setCat} testid="feed-category-chip" />
         <div data-testid="instagram-feed-container" className="mt-6 space-y-6">
           {timeline.isLoading && <Loader2 aria-label="Carregando feed" className="animate-spin" />}
           {timeline.isError && <div role="alert" className="space-y-3 border border-border p-4"><p>Não foi possível atualizar o feed.{items.length > 0 && " As publicações anteriores continuam visíveis."}</p><Button variant="outline" disabled={timeline.isFetching} onClick={() => timeline.refetch()}>{timeline.isFetching ? "Tentando novamente…" : "Tentar novamente"}</Button></div>}
