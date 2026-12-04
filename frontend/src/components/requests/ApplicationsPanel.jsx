@@ -28,7 +28,7 @@ export const ApplicationsPanel = ({ request, onUpdated }) => {
     <h4 className="font-bold">Candidaturas ({request.applications.length})</h4>
     {request.applications.map((a) => <div key={a.professional_id} className="space-y-3 rounded-lg border border-border p-3">
       <div className="flex min-w-0 items-start gap-3">
-        <div className="flex w-[76px] shrink-0 flex-col items-center gap-1.5">
+        <div className="flex w-24 shrink-0 flex-col items-center gap-1.5">
           <Link to={`/perfil/${a.professional_id}`} aria-label={`Ver foto e perfil de ${a.professional?.name || "candidato"}`} className="rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
             <UserAvatar user={a.professional || { user_id: a.professional_id, name: "Candidato" }} className="h-12 w-12" />
           </Link>
