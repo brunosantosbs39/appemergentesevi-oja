@@ -7,16 +7,21 @@ import { imgUrl } from "@/lib/api";
 import { ago, brl, catOf, km } from "@/lib/constants";
 import { StatusBadge } from "@/components/common/Misc";
 import { UserAvatar } from "@/components/common/UserAvatar";
-import { RatingBadge } from "@/components/common/StarRating";
+import { Stars } from "@/components/common/StarRating";
 
 const Party = ({ user, label }) => (
-  <Link to={`/perfil/${user.user_id}`} className="flex min-h-14 items-center gap-3 rounded-xl bg-card px-2 py-2 transition-colors hover:bg-muted/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring" data-testid="service-request-party-link">
-    <UserAvatar user={user} className="h-11 w-11" />
-    <div className="min-w-0 flex-1">
-      <p className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">{label}</p>
-      <p className="truncate text-sm font-semibold text-foreground">{user.name}</p>
-    </div>
-    <RatingBadge avg={user.rating_avg} count={user.rating_count} />
+  <Link to={`/perfil/${user.user_id}`} className="flex min-h-14 items-start gap-3 rounded-xl bg-card px-2 py-2 transition-colors hover:bg-muted/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring" data-testid="service-request-party-link">
+    <span className="flex w-24 shrink-0 flex-col items-center gap-1.5">
+      <UserAvatar user={user} className="h-12 w-12" />
+      <span data-testid="request-party-rating" className="flex flex-col items-center gap-0.5" aria-label={user.rating_count > 0 ? `Avaliação média de ${Number(user.rating_avg || 0).toFixed(1).replace(".", ",")} de 5 estrelas, em ${user.rating_count} avaliações` : "Ainda não possui avaliações"}>
+        <Stars value={user.rating_count > 0 ? user.rating_avg : 0} size={15} />
+        <span className="text-[10px] leading-4 text-muted-foreground">{user.rating_count > 0 ? `(${user.rating_count})` : "0 avaliações"}</span>
+      </span>
+    </span>
+    <span className="min-w-0 flex-1 pt-1">
+      <span className="block font-mono text-[9px] uppercase tracking-wider text-muted-foreground">{label}</span>
+      <span className="block break-words text-sm font-semibold text-foreground">{user.name}</span>
+    </span>
   </Link>
 );
 
