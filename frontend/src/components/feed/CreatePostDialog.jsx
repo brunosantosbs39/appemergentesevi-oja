@@ -60,7 +60,7 @@ export const CreatePostDialog = ({ open, onOpenChange, onCreated, kind = "public
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] overflow-y-auto rounded-2xl sm:max-w-2xl" data-testid="create-post-dialog">
-        <DialogHeader>
+        <DialogHeader className={kind === "publication" ? "sr-only" : undefined}>
           <DialogTitle className="font-heading text-2xl font-extrabold">{kind === "portfolio" ? "Adicionar trabalho ao portfólio" : "Publicar vaga"}</DialogTitle>
           <DialogDescription>{kind === "portfolio" ? "Apresente trabalhos realizados. Eles ficam disponíveis permanentemente no seu perfil." : "Preencha os dados do serviço."}</DialogDescription>
         </DialogHeader>
@@ -69,9 +69,8 @@ export const CreatePostDialog = ({ open, onOpenChange, onCreated, kind = "public
           <div className="grid grid-cols-2 gap-2">
             {[{id: "hire", label: "Quero contratar"}, {id: "opportunity", label: "Busco uma oportunidade"}].map((option) => <Button key={option.id} type="button" variant={intent === option.id ? "default" : "outline"} aria-pressed={intent === option.id} onClick={() => setIntent(option.id)} className="h-auto min-h-12 whitespace-normal" data-testid={`publish-intent-${option.id}`}>{option.label}</Button>)}
           </div>
-          <p className="text-sm text-muted-foreground">{intent === "hire" ? "Publique o serviço e receba candidaturas." : "Ofereça seu trabalho na sua região."}</p>
         </fieldset>}
-        {kind === "publication" && intent === "hire" ? <RequestForm onCreated={() => { toast.success("Veja candidaturas e acompanhe o serviço em Pedidos → Quero contratar."); }} onClose={() => onOpenChange(false)} /> : <>
+        {kind === "publication" && intent === "hire" ? <RequestForm onClose={() => onOpenChange(false)} /> : <>
         <div className="grid gap-5 sm:grid-cols-2">
           <ImageUpload value={image} onChange={setImage} className="aspect-square" testid="create-post-image" label="Escolher foto" />
           <div className="space-y-4">

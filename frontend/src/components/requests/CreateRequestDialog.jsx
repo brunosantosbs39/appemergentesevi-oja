@@ -146,7 +146,7 @@ export const RequestForm = ({ targetPro, onCreated, onClose }) => {
 export const CreateRequestDialog = ({ open, onOpenChange, targetPro, onCreated }) => (
   <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent className="max-h-[92vh] overflow-y-auto rounded-none sm:max-w-xl" data-testid="create-request-dialog">
-      <DialogHeader>
+      <DialogHeader className="sr-only">
         <DialogTitle className="font-heading text-2xl font-extrabold">Publicar vaga</DialogTitle>
         <DialogDescription>{targetPro ? "Envie o pedido ao profissional." : "Preencha os dados do serviço."}</DialogDescription>
       </DialogHeader>
