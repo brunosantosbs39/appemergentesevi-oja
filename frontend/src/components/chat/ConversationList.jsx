@@ -3,6 +3,7 @@ import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useParams } from "react-router-dom";
 import { ArrowLeft, Loader2, MessageCircle, Search, X } from "lucide-react";
+import { ConversationsSkeleton } from "@/components/common/LoadingSkeletons";
 import { useApi } from "@/lib/api";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { NotificationCenter } from "@/components/notifications/NotificationCenter";
@@ -61,7 +62,7 @@ export const ConversationList = () => {
       <div className="sj-inbox-filters"><button type="button" className={!unreadOnly ? "active" : ""} aria-pressed={!unreadOnly} onClick={() => setUnreadOnly(false)}>Todas</button><button type="button" className={unreadOnly ? "active" : ""} aria-pressed={unreadOnly} onClick={() => setUnreadOnly(true)}>Não lidas {unread > 0 && <span>{unread}</span>}</button></div>
     </div>
     <div className="sj-conversations" data-testid="chat-conversations-list">
-      {!items && !error && <Loader2 className="mx-auto mt-10 h-6 w-6 animate-spin" />}
+      {!items && !error && <ConversationsSkeleton />}
       {error && <button type="button" className="sj-inbox-error" onClick={() => setAttempt((n) => n + 1)}>Não foi possível atualizar. Toque para tentar novamente.</button>}
       {items && !filtered.length && <div className="sj-inbox-empty"><MessageCircle size={38} /><strong>{search ? "Nenhuma conversa encontrada" : unreadOnly ? "Tudo em dia" : "Suas conversas começam aqui"}</strong><p>{search ? "Tente outro nome ou trecho de mensagem." : unreadOnly ? "Você não tem conversas não lidas." : "Abra um perfil ou uma vaga e toque em Conversar."}</p>{!search && !unreadOnly && <Link to="/feed">Encontrar pessoas e vagas</Link>}</div>}
       {filtered.map((c) => <NavLink key={c.id} to={`/chat/${c.id}`} data-testid={`chat-conversation-item-${c.id}`} className={({ isActive }) => `sj-conversation ${isActive ? "active" : ""}`}>
