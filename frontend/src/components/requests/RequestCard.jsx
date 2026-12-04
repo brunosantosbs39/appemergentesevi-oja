@@ -27,7 +27,7 @@ export const RequestCard = ({ request: r, me, children }) => {
   return (
     <article
       data-testid={`service-request-${r.id}`}
-      className="animate-fade-up box-border w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-border bg-card p-3 sm:p-4 shadow-sm transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-foreground/40 hover:shadow-lg"
+      className="motion-card box-border w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-border bg-card p-3 sm:p-4 shadow-sm transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-foreground/40 hover:shadow-lg"
     >
       {other && <div className="border-b border-border pb-3"><Party user={other} label={iAmClient ? "Profissional" : "Contratante"} /></div>}
       <div className="mt-3 flex min-w-0 items-start gap-2">
