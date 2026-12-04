@@ -68,18 +68,6 @@ function NavigationMenu({ me, unread }) {
   </Sheet>;
 }
 
-function WalletShortcut({userId}) {
-  const api = useApi();
-  const balance = useQuery({queryKey:["wallet-balance",userId], queryFn:async ()=>(await api.get("/wallet/balance")).data,
-    refetchInterval:15000});
-  const cents = balance.data?.available_cents;
-  const amount = Number.isInteger(cents) ? (cents / 100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"}) : null;
-  return <Link to="/carteira#adicionar-saldo" data-testid="mobile-wallet-button" className="mr-auto flex min-h-11 items-center gap-2 border border-border px-3 text-sm font-semibold">
-    <Wallet className="h-4 w-4" aria-hidden="true" />
-    {amount === null ? (balance.isError ? "Consultar saldo" : "Carregando saldo…") : cents === 0 ? amount + " · Adicionar saldo" : "Saldo " + amount}
-  </Link>;
-}
-
 function VersionNotice() {
   const [updated,setUpdated] = useState(false);
   useEffect(()=>{
@@ -209,8 +197,7 @@ export default function AppShell() {
       <AppTop me={me} unread={unread} />
       <main id="main-content" tabIndex={-1} onTouchStart={onPullStart} onTouchEnd={onPullEnd} onTouchCancel={() => { pullStart.current = null; }} className={isChat ? "fixed inset-x-0 bottom-0 top-[72px]" : "pb-28 lg:pb-10"}>
         <div className={isChat ? "h-full" : "mx-auto max-w-6xl px-4 pt-5 sm:px-6 lg:px-10 lg:pt-10"}>
-          {pathname === "/carteira" && <div className="mb-4 flex items-center justify-end gap-3"><WalletShortcut userId={me.user_id} /></div>}
-          {pullRefreshing && <p role="status" className="mb-3 flex items-center justify-center gap-2 text-xs text-muted-foreground"><RefreshCw className="h-4 w-4 animate-spin" /> Atualizando…</p>}
+                    {pullRefreshing && <p role="status" className="mb-3 flex items-center justify-center gap-2 text-xs text-muted-foreground"><RefreshCw className="h-4 w-4 animate-spin" /> Atualizando…</p>}
           <VersionNotice />
           <ConnectionNotice />
           {!isChat && <AttendanceNotice />}
