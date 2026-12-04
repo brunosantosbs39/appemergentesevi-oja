@@ -68,7 +68,7 @@ export default function ProductionWallet({ wallet, userId }) {
   const lastFee = wallet.deposit_fee_estimate_cents;
   const hasFeeHistory = Number.isInteger(lastFee) && lastFee >= 0;
   const estimatedFee = hasFeeHistory ? lastFee : 199;
-  const input = "mt-2 w-full border border-border bg-background p-3 text-foreground";
+  const input = "mt-1.5 min-h-11 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring";
   async function deposit(event) {
     event.preventDefault();
     if (lock.current) return;
@@ -106,22 +106,22 @@ export default function ProductionWallet({ wallet, userId }) {
     try { await navigator.clipboard.writeText(value); toast.success("Pix Copia e Cola copiado"); }
     catch { toast.error("Selecione e copie o código no campo abaixo."); }
   }
-  return <div className="space-y-6" data-testid="wallet-production">
-    <header><p className="text-sm text-muted-foreground">Seus pagamentos</p><h1 className="text-3xl">Carteira</h1></header>
-    <section className="border border-border bg-card p-5">
-      <p>Saldo disponível</p><p className="mt-3 text-3xl">{money(wallet.available_cents)}</p>
-      {wallet.pending_cents > 0 && <p className="mt-3">A receber pelos serviços: {money(wallet.pending_cents)}</p>}
+  return <div className="min-w-0 space-y-4" data-testid="wallet-production">
+    <header><p className="text-xs text-muted-foreground">Seus pagamentos</p><h1 className="text-2xl font-bold">Carteira</h1></header>
+    <section className="rounded-xl border border-border bg-card p-4">
+      <p className="text-sm text-muted-foreground">Saldo disponível</p><p className="mt-1 text-2xl font-bold tabular-nums">{money(wallet.available_cents)}</p>
+      {wallet.pending_cents > 0 && <p className="mt-2 text-sm">A receber pelos serviços: {money(wallet.pending_cents)}</p>}
     </section>
     <nav aria-label="Áreas da carteira" className="grid grid-cols-3 gap-2">
       {Object.entries({"#adicionar-saldo":"Depositar", "#sacar-saldo":"Sacar", "#extrato":"Extrato"}).map(([to, name]) =>
         <Link key={to} to={to} aria-current={area === to ? "page" : undefined}
-          className={"flex min-h-12 items-center justify-center border p-2 font-semibold " + (area === to ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card")}>{name}</Link>)}
+          className={"flex min-h-11 min-w-0 items-center justify-center rounded-lg border px-2 py-1.5 text-sm font-semibold " + (area === to ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card")}>{name}</Link>)}
     </nav>
     {area === "#adicionar-saldo" && <>
-    {!wallet.enabled ? <p role="status">Depósitos Pix temporariamente indisponíveis.</p> : <form onSubmit={deposit} aria-busy={busy} id="adicionar-saldo" className="space-y-4 border border-border bg-card p-5">
-      <h2 className="text-xl">Adicionar saldo via Pix</h2>
-      <label className="block">Valor em reais<input aria-label="Valor do depósito" inputMode="decimal" className={input} value={amount} onChange={e => setAmount(e.target.value)} disabled={busy || (!!active && clock < sessionEnd)} required /></label>
-      <label className="block">Seu CPF ou CNPJ<input aria-label="CPF ou CNPJ" autoComplete="off" inputMode="numeric" maxLength={20} className={input} value={document} onChange={e => setDocument(e.target.value)} disabled={busy || (!!active && clock < sessionEnd)} required /></label>
+    {!wallet.enabled ? <p role="status">Depósitos Pix temporariamente indisponíveis.</p> : <form onSubmit={deposit} aria-busy={busy} id="adicionar-saldo" className="space-y-3 rounded-xl border border-border bg-card p-4">
+      <h2 className="text-lg font-semibold">Adicionar saldo via Pix</h2>
+      <label className="block text-sm font-medium">Valor em reais<input aria-label="Valor do depósito" inputMode="decimal" className={input} value={amount} onChange={e => setAmount(e.target.value)} disabled={busy || (!!active && clock < sessionEnd)} required /></label>
+      <label className="block text-sm font-medium">Seu CPF ou CNPJ<input aria-label="CPF ou CNPJ" autoComplete="off" inputMode="numeric" maxLength={20} className={input} value={document} onChange={e => setDocument(e.target.value)} disabled={busy || (!!active && clock < sessionEnd)} required /></label>
       <p className="text-sm text-muted-foreground">De R$ 5 a R$ 100. A tarifa é descontada do depósito.</p>
       {depositCents >= 500 && depositCents <= 10000 && <div className="space-y-1 border-l-2 border-primary pl-3" role="status">
         <p>Valor do Pix: {money(depositCents)}</p>
@@ -130,7 +130,7 @@ export default function ProductionWallet({ wallet, userId }) {
         <p className="text-sm text-muted-foreground">Tarifa estimada. Confira o valor final no extrato.</p>
       </div>}
       {errorMessage && <p role="alert" className="text-sm text-destructive">{errorMessage}</p>}
-      <Button type="submit" className="min-h-12 w-full sm:w-auto" disabled={busy || (!!active && clock < sessionEnd)}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}{busy ? "Gerando Pix…" : "Adicionar saldo"}</Button>
+      <Button type="submit" className="min-h-11 w-full rounded-lg text-sm sm:w-auto" disabled={busy || (!!active && clock < sessionEnd)}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}{busy ? "Gerando Pix…" : "Adicionar saldo"}</Button>
       {active?.status==="pending" && <Button type="button" variant="outline" onClick={()=>setDialogId(active.id)}>Ver Pix</Button>}
       {active?.status==="review" && <p role="status">Estamos conferindo o depósito. Não pague novamente; acompanhe a confirmação no extrato.</p>}
     </form>}
@@ -156,13 +156,13 @@ export default function ProductionWallet({ wallet, userId }) {
     </>}
     {area === "#sacar-saldo" && <PixWithdrawal wallet={wallet} userId={userId} />}
     {area === "#extrato" && <section className="space-y-3" aria-labelledby="titulo-extrato">
-      <h2 id="titulo-extrato" className="text-xl">Extrato de movimentações</h2>
+      <h2 id="titulo-extrato" className="text-lg font-semibold">Extrato de movimentações</h2>
       {!wallet.operations.length && !wallet.withdrawals?.length && !wallet.service_entries?.length && <p>Nenhuma movimentação.</p>}
       {[...operations.map(op => ({...op, type:"Depósito", label:labels[op.status]})),
         ...(wallet.withdrawals || []).map(op => ({...op, type:"Saque", label:withdrawalLabels[op.status]})),
         ...(wallet.service_entries || []).map(op => ({...op, id:op._id, type:({service_income:"Serviço recebido",service_refund:"Reserva devolvida",service_reserve:"Valor reservado"})[op.kind], label:"Registrado"}))]
         .sort((a,b) => Date.parse(b.created_at) - Date.parse(a.created_at))
-        .map(op => <article key={op.type + op.id} className="space-y-2 border border-border bg-card p-4">
+        .map(op => <article key={op.type + op.id} className="space-y-2 rounded-lg border border-border bg-card p-3 text-sm">
           <div className="flex justify-between gap-2"><strong>{op.type}</strong><span>{money(op.amount_cents)}</span></div>
           <p>{op.label}</p>
           {op.credited_cents !== undefined && <p>Tarifa de recebimento: {money(op.amount_cents - op.credited_cents)} · Creditado: {money(op.credited_cents)}</p>}
