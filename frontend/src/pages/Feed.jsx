@@ -1,4 +1,3 @@
-import { FeaturedPros } from "@/components/feed/FeaturedPros";
 import { RequestCard } from "@/components/requests/RequestCard";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -33,7 +32,7 @@ export default function Feed() {
   });
   const items = timeline.data?.pages.flatMap(page => page.items) || [];
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(190px,28%)]">
+    <div className="mx-auto w-full max-w-3xl">
       <section className="min-w-0">
         <h1 className="sr-only">Feed</h1>
         <Link to="/carteira" data-testid="feed-wallet-balance" className="mb-4 flex min-h-20 items-center gap-3 rounded-2xl border border-primary/20 bg-primary/15 p-4 text-foreground transition-colors hover:bg-primary/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
@@ -56,7 +55,6 @@ export default function Feed() {
           {timeline.hasNextPage && <Button variant="outline" disabled={timeline.isFetching} onClick={() => timeline.fetchNextPage()}>{timeline.isFetchingNextPage ? "Carregando…" : "Carregar anteriores"}</Button>}
         </div>
       </section>
-      <aside className="order-first lg:order-none"><FeaturedPros /></aside>
       <CreatePostDialog open={open} onOpenChange={setOpen} onCreated={() => timeline.refetch()} />
       <CreateRequestDialog open={!!hire} onOpenChange={(o) => !o && setHire(null)} targetPro={hire} />
     </div>
