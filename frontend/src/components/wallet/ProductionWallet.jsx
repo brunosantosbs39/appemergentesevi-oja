@@ -108,17 +108,17 @@ export default function ProductionWallet({ wallet, userId }) {
   }
   return <div className="motion-page min-w-0 space-y-4" data-testid="wallet-production">
     <header><p className="text-xs text-muted-foreground">Seus pagamentos</p><h1 className="text-2xl font-bold">Carteira</h1></header>
-    <section className="sj-wallet-balance motion-card rounded-xl border border-border p-4">
-      <p className="sj-wallet-label text-sm">Saldo disponível</p><p className="motion-value mt-1 text-2xl font-bold tabular-nums">{money(wallet.available_cents)}</p>
-      {wallet.pending_cents > 0 && <p className="sj-wallet-pending mt-2 text-sm">A receber pelos serviços: {money(wallet.pending_cents)}</p>}
+    <section className="motion-card rounded-xl border border-border bg-card p-4">
+      <p className="text-sm text-muted-foreground">Saldo disponível</p><p className="motion-value mt-1 text-2xl font-bold tabular-nums">{money(wallet.available_cents)}</p>
+      {wallet.pending_cents > 0 && <p className="mt-2 text-sm">A receber pelos serviços: {money(wallet.pending_cents)}</p>}
     </section>
     <nav aria-label="Áreas da carteira" className="grid grid-cols-3 gap-2">
       {Object.entries({"#adicionar-saldo":"Depositar", "#sacar-saldo":"Sacar", "#extrato":"Extrato"}).map(([to, name]) =>
         <Link key={to} to={to} aria-current={area === to ? "page" : undefined}
-          className={"motion-tap flex min-h-11 min-w-0 items-center justify-center rounded-lg border px-2 py-1.5 text-sm font-semibold " + (area === to ? "sj-wallet-tab-active" : "border-border bg-card")}>{name}</Link>)}
+          className={"motion-tap flex min-h-11 min-w-0 items-center justify-center rounded-lg border px-2 py-1.5 text-sm font-semibold " + (area === to ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card")}>{name}</Link>)}
     </nav>
     {area === "#adicionar-saldo" && <>
-    {!wallet.enabled ? <p role="status">Depósitos Pix temporariamente indisponíveis.</p> : <form onSubmit={deposit} aria-busy={busy} id="adicionar-saldo" className="sj-wallet-panel space-y-3 rounded-xl border border-border bg-card p-4">
+    {!wallet.enabled ? <p role="status">Depósitos Pix temporariamente indisponíveis.</p> : <form onSubmit={deposit} aria-busy={busy} id="adicionar-saldo" className="space-y-3 rounded-xl border border-border bg-card p-4">
       <h2 className="text-lg font-semibold">Adicionar saldo via Pix</h2>
       <label className="block text-sm font-medium">Valor em reais<input aria-label="Valor do depósito" inputMode="decimal" className={input} value={amount} onChange={e => setAmount(e.target.value)} disabled={busy || (!!active && clock < sessionEnd)} required /></label>
       <label className="block text-sm font-medium">Seu CPF ou CNPJ<input aria-label="CPF ou CNPJ" autoComplete="off" inputMode="numeric" maxLength={20} className={input} value={document} onChange={e => setDocument(e.target.value)} disabled={busy || (!!active && clock < sessionEnd)} required /></label>
@@ -130,7 +130,7 @@ export default function ProductionWallet({ wallet, userId }) {
         <p className="text-sm text-muted-foreground">Tarifa estimada. Confira o valor final no extrato.</p>
       </div>}
       {errorMessage && <p role="alert" className="text-sm text-destructive">{errorMessage}</p>}
-      <Button type="submit" className="sj-gradient-action min-h-11 w-full rounded-lg text-sm sm:w-auto" disabled={busy || (!!active && clock < sessionEnd)}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}{busy ? "Gerando Pix…" : "Adicionar saldo"}</Button>
+      <Button type="submit" className="min-h-11 w-full rounded-lg text-sm sm:w-auto" disabled={busy || (!!active && clock < sessionEnd)}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}{busy ? "Gerando Pix…" : "Adicionar saldo"}</Button>
       {active?.status==="pending" && <Button type="button" variant="outline" onClick={()=>setDialogId(active.id)}>Ver Pix</Button>}
       {active?.status==="review" && <p role="status">Estamos conferindo o depósito. Não pague novamente; acompanhe a confirmação no extrato.</p>}
     </form>}
