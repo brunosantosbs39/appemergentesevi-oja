@@ -15,7 +15,8 @@ export const ApplyButton = ({ request, onApplied }) => {
   const [busy, setBusy] = useState(false);
   const [applied, setApplied] = useState(false);
   const [proposalChat, setProposalChat] = useState(null);
-  if (request.client_id === me.user_id || request.status !== "pendente" || request.is_expired || request.expires_at && new Date(request.expires_at) <= new Date()) return null;
+  const vacancyFull = request.status === "preenchido" || (request.staffing_version && Number(request.filled_slots || 0) >= Number(request.worker_count || 1));
+  if (request.client_id === me.user_id || vacancyFull || request.status !== "pendente" || request.is_expired || request.expires_at && new Date(request.expires_at) <= new Date()) return null;
   const direct = request.direct_invitation && request.target_pro_id === me.user_id;
   const apply = async () => {
     if (busy) return;
