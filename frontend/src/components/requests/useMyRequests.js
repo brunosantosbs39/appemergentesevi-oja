@@ -36,11 +36,13 @@ export function useMyRequests() {
     reload();
     const t = setInterval(() => document.visibilityState === "visible" && reload().catch(() => {}), 15000);
     const refresh = () => { if (document.visibilityState === "visible") reload().catch(() => {}); };
+    window.addEventListener("app:pull-refresh", refresh);
     window.addEventListener("focus", refresh);
     window.addEventListener("online", refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       clearInterval(t);
+      window.removeEventListener("app:pull-refresh", refresh);
       window.removeEventListener("focus", refresh);
       window.removeEventListener("online", refresh);
       document.removeEventListener("visibilitychange", refresh);
