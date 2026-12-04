@@ -82,7 +82,7 @@ export const RequestForm = ({ targetPro, onCreated, onClose }) => {
           <Target className="h-4 w-4" /> Pedido direto para <strong>{targetPro.name}</strong>
         </div>
       )}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="space-y-3">
         <Field label="Categoria">
           <Select value={f.category} onValueChange={set("category")}>
             <SelectTrigger data-testid="request-category-select"><SelectValue /></SelectTrigger>
@@ -92,49 +92,51 @@ export const RequestForm = ({ targetPro, onCreated, onClose }) => {
           </Select>
         </Field>
         {f.category==="outros" && <label className="block text-sm">Qual função precisa?<Input value={f.category_detail} onChange={set("category_detail")} required minLength={2} maxLength={100} /></label>}
+        <Field label="O que você precisa?">
+          <Input value={f.title} onChange={set("title")} maxLength={100} placeholder="Ex.: Garçom para evento" data-testid="request-title-input" />
+        </Field>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
         {!targetPro && <Field label="Tipo de contratação"><select className="w-full border border-border bg-background p-3" value={f.billing_type} onChange={e=>setF(s=>({...s,billing_type:e.target.value,quantity:"1"}))}><option value="daily">Diária</option><option value="hourly">Por hora</option><option value="fixed">Orçamento fechado</option></select></Field>}
-        <Field label={f.billing_type==="daily"?"Valor da diária (R$)":f.billing_type==="hourly"?"Valor por hora (R$)":"Orçamento total (R$)"}>
+        <Field label={f.billing_type==="daily"?"Valor da diária (R$)":f.billing_type==="hourly"?"Valor por hora (R$)":"Valor por profissional (R$)"}>
           <Input type="number" required={!!targetPro} min={targetPro ? "0.01" : "0"} step="0.01" inputMode="decimal" value={f.budget} onChange={set("budget")} placeholder="A combinar" data-testid="request-budget-input" />
         </Field>
       </div>
       {f.billing_type!=="fixed"&&<label className="block text-sm">{f.billing_type==="hourly"?"Quantidade de horas":"Quantidade de diárias"}<Input type="number" min={f.billing_type==="hourly"?"0.01":"1"} max="10000" step={f.billing_type==="hourly"?"0.01":"1"} value={f.quantity} onChange={set("quantity")} required/></label>}
       {!targetPro && <>
-        <label className="block text-sm">Quantos profissionais da mesma função você precisa?<Input type="number" min="1" max="100" step="1" required value={f.worker_count} onChange={set("worker_count")} data-testid="request-worker-count" /></label>
-        <p className="text-sm">Valor por profissional: {f.budget===""?"A combinar":(Number(f.budget)*(f.billing_type==="fixed"?1:Number(f.quantity))).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</p>
-        <p className="text-xs text-muted-foreground">Esta publicação é para uma única função. Para outra função, crie outra publicação. A vaga sai do feed quando todas as posições forem preenchidas ou no início marcado, o que ocorrer primeiro. Cada profissional aprovado terá seu próprio compromisso em Pedidos → Compromissos.</p>
+        <label className="block text-sm">Quantos profissionais?<Input type="number" min="1" max="100" step="1" required value={f.worker_count} onChange={set("worker_count")} data-testid="request-worker-count" /></label>
+        <p className="text-xs text-muted-foreground">1 publicação = 1 função.</p>
+        {f.budget !== "" && Number(f.worker_count) > 1 && <p className="text-sm font-medium">Por profissional: {(Number(f.budget)*(f.billing_type==="fixed"?1:Number(f.quantity))).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</p>}
       </>}
-      {(!targetPro || !!companyList.data?.companies.length) && <fieldset className="space-y-3 border border-border p-3"><legend>Empresa / filial (opcional)</legend>
+      {(!targetPro || !!companyList.data?.companies.length) && <details className="rounded-xl border border-border p-3"><summary className="cursor-pointer text-sm font-medium">Empresa / filial (opcional)</summary><fieldset className="mt-3 space-y-3">
         <label className="block text-sm">Empresa<select className="mt-1 w-full border border-border bg-background p-2" value={f.company_id} onChange={e=>setF(s=>({...s,company_id:e.target.value,branch_id:""}))}><option value="">Pedido pessoal</option>{companyList.data?.companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
         {companyList.error&&<p role="alert">Não foi possível carregar empresas. Reabra o formulário para tentar novamente.</p>}
-        {f.company_id&&<><label className="block text-sm">Unidade<select className="mt-1 w-full border border-border bg-background p-2" value={f.branch_id} onChange={set("branch_id")}><option value="">Matriz</option>{companyList.data?.branches.filter(b=>b.company_id===f.company_id).map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>{!targetPro && <><label className="block text-sm">Data de competência<Input type="date" value={f.service_date} onChange={set("service_date")} required/></label><p className="text-xs">O total é calculado conforme o tipo de contratação. O painel acompanha alterações do valor combinado e do andamento do pedido.</p></>}</>}
-      </fieldset>}
-      <Field label="O que você precisa?">
-        <Input value={f.title} onChange={set("title")} maxLength={100} placeholder="Ex.: Trocar chuveiro queimado" data-testid="request-title-input" />
-      </Field>
+        {f.company_id&&<><label className="block text-sm">Unidade<select className="mt-1 w-full border border-border bg-background p-2" value={f.branch_id} onChange={set("branch_id")}><option value="">Matriz</option>{companyList.data?.branches.filter(b=>b.company_id===f.company_id).map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label></>}
+      </fieldset></details>}
       {<div className="grid gap-3 sm:grid-cols-2">
         <label>Data do serviço<Input type="date" value={f.service_date} onChange={selectDate} required /></label>
         <label>Hora de início<Input ref={timeInput} type="time" value={f.service_time} onChange={set("service_time")} required /></label>
       </div>}
-      <p className="text-xs text-muted-foreground">Horário local deste aparelho. A publicação recebe candidaturas somente até o início marcado; compromissos aprovados continuam acessíveis depois disso.</p>
-      {f.service_date && f.service_time && <p className="border border-border p-3 text-sm">Tolerância de 15 minutos. Após 1 hora sem check-in: falta automática e bloqueio de candidaturas e publicações por 24 horas na primeira falta e 30 dias a partir da segunda.</p>}
-      {!targetPro && <><Field label="Detalhes">
-        <Textarea value={f.description} onChange={set("description")} rows={3} maxLength={2000} placeholder="Conte mais sobre o serviço, horário preferido..." data-testid="request-description-input" />
+      <p className="text-xs text-muted-foreground">A vaga sai do feed no início do serviço ou quando for preenchida.</p>
+
+      {!targetPro && <><Field label="Detalhes (opcional)">
+        <Textarea value={f.description} onChange={set("description")} rows={3} maxLength={2000} placeholder="Ex.: Atendimento em evento para 80 convidados" data-testid="request-description-input" />
       </Field>
-      <Field label="Encerrar candidaturas antes do início (opcional)">
-        <Input type="datetime-local" value={f.expires_at} onChange={set("expires_at")} />
-        <p className="text-xs text-muted-foreground">Sem prazo antecipado, a publicação expira automaticamente no dia e horário de início. Se todas as posições forem preenchidas antes, ela sai do feed imediatamente.</p>
-      </Field>
+      <details className="rounded-xl border border-border p-3">
+        <summary className="cursor-pointer text-sm font-medium">Encerrar candidaturas antes do início (opcional)</summary>
+        <div className="mt-3"><Input type="datetime-local" value={f.expires_at} onChange={set("expires_at")} /></div>
+      </details>
       </>}
       <Field label={savedAddress ? "Endereço da unidade selecionada" : "Endereço do serviço"}>
         <Input required={!!targetPro} readOnly={!!savedAddress} value={savedAddress || f.address} onChange={set("address")} maxLength={200} placeholder="Ex.: Rua das Flores, 120 - Pinheiros" data-testid="request-address-input" />
       </Field>
-      {targetPro ? <details><summary>Ajustar ponto no mapa (opcional)</summary><LocationPicker value={pos} onChange={setPos} testid="request-location" /></details> : <LocationPicker value={pos} onChange={setPos} testid="request-location" />}
+      <details className="rounded-xl border border-border p-3"><summary className="cursor-pointer text-sm font-medium">Ajustar ponto no mapa (opcional)</summary><div className="mt-3"><LocationPicker value={pos} onChange={setPos} testid="request-location" /></div></details>
       {!targetPro && <Field label="Foto (opcional)">
         <ImageUpload value={image} onChange={setImage} className="h-32" testid="request-image" />
       </Field>}
       {targetPro && <p className="text-sm">Ao aceitar, o profissional confirma o serviço e o valor combinado é reservado na sua carteira.</p>}
-      <Button type="submit" disabled={busy} className="h-12 w-full rounded-none text-base font-semibold" data-testid="request-submit-button">
-        {busy && <Loader2 className="h-4 w-4 animate-spin" />} {targetPro ? "Enviar pedido" : "Publicar pedido"}
+      <Button type="submit" disabled={busy} className="h-12 w-full rounded-xl text-base font-semibold" data-testid="request-submit-button">
+        {busy && <Loader2 className="h-4 w-4 animate-spin" />} {targetPro ? "Enviar pedido" : "Publicar vaga"}
       </Button>
     </form>
   );
@@ -144,8 +146,8 @@ export const CreateRequestDialog = ({ open, onOpenChange, targetPro, onCreated }
   <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent className="max-h-[92vh] overflow-y-auto rounded-none sm:max-w-xl" data-testid="create-request-dialog">
       <DialogHeader>
-        <DialogTitle className="font-heading text-2xl font-extrabold">Novo pedido de serviço</DialogTitle>
-        <DialogDescription>{targetPro ? "Envie o serviço para este profissional aceitar em Pedidos." : "Você recebe candidaturas e escolhe quem aprovar."}</DialogDescription>
+        <DialogTitle className="font-heading text-2xl font-extrabold">Publicar vaga</DialogTitle>
+        <DialogDescription>{targetPro ? "Envie o pedido ao profissional." : "Preencha os dados do serviço."}</DialogDescription>
       </DialogHeader>
       {open && <RequestForm targetPro={targetPro} onCreated={onCreated} onClose={() => onOpenChange(false)} />}
     </DialogContent>
