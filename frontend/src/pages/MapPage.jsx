@@ -4,7 +4,7 @@ import { ApplyButton } from "@/components/requests/ApplyButton";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { MapPinOff } from "lucide-react";
-import { useApi } from "@/lib/api";
+import { imgUrl, useApi } from "@/lib/api";
 import { DEFAULT_POS, RADIUS_OPTIONS, brl, catOf, km } from "@/lib/constants";
 import { useMe } from "@/context/MeContext";
 import { useGeo } from "@/hooks/useGeo";
@@ -43,20 +43,42 @@ const ProPopup = ({ p, canHire, onHire }) => (
   </div>
 );
 
-const ReqPopup = ({ r }) => (
-  <div className="w-52" data-testid="map-request-popup">
-    <p className="font-mono text-[10px] uppercase tracking-widest text-amber-700">{catOf(r.category).label} • {km(r.distance_km)}</p>
-    <p className="mt-1 font-heading text-sm font-bold text-foreground">{r.title}</p>
-    <p className="text-xs font-semibold text-foreground">{requestPrice(r)} <span className="font-normal text-muted-foreground">· valor total</span></p>
-    {r.description && <p className="mt-2 text-xs text-foreground">{r.description}</p>}
-    {r.billing_type === "hourly" && <p className="text-xs text-muted-foreground">Contratação por hora</p>}
-    {r.billing_type === "daily" && <p className="text-xs text-muted-foreground">Contratação por diária</p>}
-    <Link to="/pedidos" className="mt-2 block rounded-lg bg-primary py-1.5 text-center text-xs font-semibold !text-primary-foreground" data-testid="map-popup-request-link">
-      Ver pedido
-    </Link>
-    <ApplyButton request={r} />
-  </div>
-);
+const ReqPopup = ({ r }) => {
+  const full = r.status === "preenchido" || (r.staffing_version && Number(r.filled_slots || 0) >= Number(r.worker_count || 1));
+  const serviceDate = r.service_date?.split("-").reverse().join("/");
+  const deadline = r.expires_at ? new Date(r.expires_at) : null;
+  return (
+    <article className="w-full min-w-0 space-y-2 text-foreground" data-testid="map-request-popup">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-mono text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{r.category_detail || catOf(r.category).label}</span>
+        <span className="text-[11px] text-muted-foreground">· {km(r.distance_km)}</span>
+        {full && <span className="rounded-md bg-muted px-2 py-0.5 text-[10px] font-semibold">Preenchida</span>}
+      </div>
+      <h3 className="break-words text-base font-bold leading-snug">{r.title}</h3>
+      {r.image && <img src={imgUrl(r.image)} alt="" loading="lazy" className="max-h-32 w-full rounded-lg object-cover" />}
+      {r.description && <div className="space-y-1">
+        <p className="text-[11px] font-semibold text-muted-foreground">Descrição da vaga</p>
+        <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{r.description}</p>
+      </div>}
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 border-t border-border pt-2 text-xs leading-relaxed">
+        <dt className="text-muted-foreground">Valor</dt><dd className="min-w-0 break-words font-semibold">{requestPrice(r)}{r.staffing_version ? " por profissional" : ""}</dd>
+        {r.billing_type && <><dt className="text-muted-foreground">Contratação</dt><dd>{r.billing_type === "hourly" ? "Por hora" : r.billing_type === "daily" ? "Por diária" : r.billing_type === "fixed" ? "Valor fixo" : r.billing_type}</dd></>}
+        {r.worker_count != null && <><dt className="text-muted-foreground">Posições</dt><dd>{r.filled_slots || 0} de {r.worker_count} preenchidas</dd></>}
+        {serviceDate && <><dt className="text-muted-foreground">Data</dt><dd>{serviceDate}</dd></>}
+        {r.service_time && <><dt className="text-muted-foreground">Horário</dt><dd>{r.service_time}</dd></>}
+        {r.address && <><dt className="text-muted-foreground">Local</dt><dd className="min-w-0 break-words">{r.address}</dd></>}
+        {deadline && !Number.isNaN(deadline.getTime()) && <><dt className="text-muted-foreground">Candidaturas até</dt><dd>{deadline.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</dd></>}
+        {r.client?.name && <><dt className="text-muted-foreground">Contratante</dt><dd className="min-w-0 break-words">{r.client.name}</dd></>}
+      </dl>
+      <div className="space-y-2 border-t border-border pt-2">
+        <Link to="/pedidos" className="flex min-h-10 items-center justify-center rounded-lg bg-primary px-3 py-2 text-center text-sm font-semibold !text-primary-foreground" data-testid="map-popup-request-link">
+          Ver pedido
+        </Link>
+        <ApplyButton request={r} />
+      </div>
+    </article>
+  );
+};
 
 const ProListItem = ({ p }) => (
   <Link to={`/perfil/${p.user_id}`} data-testid={`map-pro-list-item-${p.user_id}`} className="motion-card motion-tap flex items-center gap-3 rounded-lg border border-border bg-card p-3 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-foreground/50">
