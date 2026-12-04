@@ -269,7 +269,16 @@ def expiration_iso(value):
 
 
 def vacancy_open_query():
-    return {"$or": [{"expires_at": None}, {"expires_at": {"$gt": now_iso()}}]}
+    """Keep vacancies visible only until their application deadline AND service start.
+
+    The start-time condition also protects older vacancies with no expires_at,
+    and older records whose custom expiry was later than the service start.
+    """
+    moment = now_iso()
+    return {"$and": [
+        {"$or": [{"expires_at": None}, {"expires_at": {"$gt": moment}}]},
+        {"$or": [{"service_start_at": None}, {"service_start_at": {"$gt": moment}}]}
+    ]}
 
 
 class PushSubscriptionIn(BaseModel):
@@ -495,8 +504,10 @@ async def list_posts(user_id: Optional[str] = None, category: Optional[str] = No
         linked = [p["request_id"] for p in posts if p.get("request_id")]
         closed = set()
         if linked:
-            requests = await db.requests.find({"id": {"$in": linked}}, {"_id": 0, "id": 1, "status": 1, "expires_at": 1, "check_in_at": 1}).to_list(200)
-            closed = {r["id"] for r in requests if r.get("check_in_at") or r["status"] in ("aceito", "preenchido", "concluido", "cancelado") or r.get("expires_at") and r["expires_at"] <= now_iso()}
+            requests = await db.requests.find({"id": {"$in": linked}}, {"_id": 0, "id": 1, "status": 1, "expires_at": 1, "service_start_at": 1, "check_in_at": 1}).to_list(200)
+            closed = {r["id"] for r in requests if r.get("check_in_at") or r["status"] in ("aceito", "preenchido", "concluido", "cancelado") or
+                      (r.get("expires_at") and r["expires_at"] <= now_iso()) or
+                      (r.get("service_start_at") and r["service_start_at"] <= now_iso())}
         posts = [p for p in posts if p.get("request_id") not in closed]
     return await enrich_posts(posts, me["user_id"])
 
@@ -519,7 +530,7 @@ async def regional_feed(category: Optional[str] = None, before: Optional[str] = 
     # Remove closed or private linked vacancies before applying the page limit.
     posts[-3:-3] = [
         {"$lookup":{"from":"requests","localField":"request_id","foreignField":"id","as":"linked",
-                    "pipeline":[{"$project":{"status":1,"expires_at":1,"check_in_at":1,"target_pro_id":1}}]}},
+                    "pipeline":[{"$project":{"status":1,"expires_at":1,"service_start_at":1,"check_in_at":1,"target_pro_id":1}}]}},
         {"$match":{"$or":[{"request_id":None},{"linked":{"$elemMatch":{"target_pro_id":None,"check_in_at":None,
             "status":"pendente","$and":[vacancy_open_query()]}}}]}},
         {"$unset":"linked"}]
@@ -657,7 +668,10 @@ async def enrich_requests(items: list, lat=None, lng=None, viewer_id=None) -> li
         r.pop("alert_job", None)
         if viewer_id not in (r.get("client_id"), r.get("professional_id")):
             r.pop("last_cancellation", None)
-        r["is_expired"] = bool(r.get("expires_at") and r["expires_at"] <= now_iso())
+        r["is_expired"] = bool(
+            (r.get("expires_at") and r["expires_at"] <= now_iso()) or
+            (r.get("service_start_at") and r["service_start_at"] <= now_iso())
+        )
         r["client"] = um.get(r.get("client_id"))
         r["professional"] = um.get(r.get("professional_id"))
         r["target_pro"] = um.get(r.get("target_pro_id"))
@@ -694,6 +708,8 @@ async def create_request(body: RequestCreate, background_tasks: BackgroundTasks,
     if body.service_date:
         try: datetime.strptime(body.service_date, "%Y-%m-%d")
         except ValueError: raise HTTPException(400, "Data de serviço inválida")
+    if not body.service_date or not body.service_time:
+        raise HTTPException(422, "Informe data e horário de início. A vaga ficará disponível até esse momento.")
     if body.category not in CATEGORIES:
         raise HTTPException(400, "Categoria inválida")
     if body.category == "outros" and len(body.category_detail.strip()) < 2:
@@ -720,7 +736,11 @@ async def create_request(body: RequestCreate, background_tasks: BackgroundTasks,
     if body.unit_cents is not None:
         doc["budget"] = body.total_cents() / 100
     doc["title"] = doc["title"].strip()
-    doc["expires_at"] = expiration_iso(body.expires_at)
+    service_start = datetime.fromisoformat(doc["service_start_at"])
+    custom_expiry = expiration_iso(body.expires_at)
+    if custom_expiry and datetime.fromisoformat(custom_expiry) > service_start:
+        raise HTTPException(422, "O prazo de candidaturas não pode ultrapassar o início do serviço.")
+    doc["expires_at"] = custom_expiry or service_start.isoformat()
     if not body.target_pro_id:
         doc.update(staffing_version=1, filled_slots=0)
         doc["alert_job"] = pending_job()
