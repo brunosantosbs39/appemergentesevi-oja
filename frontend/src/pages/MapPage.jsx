@@ -105,7 +105,9 @@ export default function MapPage() {
       finally {loading=false;}
     };
     const stop = startPolling(refresh);
-    return () => { current = false;stop(); };
+    const onPullRefresh = () => refresh().catch(() => {});
+    window.addEventListener("app:pull-refresh", onPullRefresh);
+    return () => { current = false; stop(); window.removeEventListener("app:pull-refresh", onPullRefresh); };
   }, [api, pos.lat, pos.lng, cat, radius, isPro]);
 
   return (
