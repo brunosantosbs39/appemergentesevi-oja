@@ -115,22 +115,21 @@ export const RequestForm = ({ targetPro, onCreated, onClose }) => {
       <p className="text-xs text-muted-foreground">A vaga sai do feed no início do serviço ou quando for preenchida.</p>
 
 
-      {!targetPro && <><Field label="Detalhes (opcional)">
-        <Textarea value={f.description} onChange={set("description")} rows={3} maxLength={2000} placeholder="Ex.: Atendimento em evento para 80 convidados" data-testid="request-description-input" />
-      </Field>
-      </>}
       <Field label={savedAddress ? "Endereço da unidade selecionada" : "Endereço do serviço"}>
         <Input required={!!targetPro} readOnly={!!savedAddress} value={savedAddress || f.address} onChange={set("address")} maxLength={200} placeholder="Ex.: Rua das Flores, 120 - Pinheiros" data-testid="request-address-input" />
       </Field>
       <details className="rounded-xl border border-border p-3"><summary className="cursor-pointer text-sm font-medium">Ajustar ponto no mapa (opcional)</summary><div className="mt-3"><LocationPicker value={pos} onChange={setPos} testid="request-location" /></div></details>
+      {!targetPro && <><Field label="Detalhes (opcional)">
+        <Textarea value={f.description} onChange={set("description")} rows={3} maxLength={2000} placeholder="Ex.: Atendimento em evento para 80 convidados" data-testid="request-description-input" />
+      </Field>
+      </>}
       {!targetPro && <Field label="Foto (opcional)">
         <ImageUpload value={image} onChange={setImage} className="h-32" testid="request-image" />
       </Field>}
-      {!targetPro && <>      <details className="rounded-xl border border-border p-3">
+      {!targetPro && <details className="rounded-xl border border-border p-3">
         <summary className="cursor-pointer text-sm font-medium">Encerrar candidaturas antes do início (opcional)</summary>
         <div className="mt-3"><Input type="datetime-local" value={f.expires_at} onChange={set("expires_at")} /></div>
-      </details>
-      </>}</>}
+      </details>}
       {(!targetPro || !!companyList.data?.companies.length) && <details className="rounded-xl border border-border p-3"><summary className="cursor-pointer text-sm font-medium">Empresa / filial (opcional)</summary><fieldset className="mt-3 space-y-3">
         <label className="block text-sm">Empresa<select className="mt-1 w-full border border-border bg-background p-2" value={f.company_id} onChange={e=>setF(s=>({...s,company_id:e.target.value,branch_id:""}))}><option value="">Pedido pessoal</option>{companyList.data?.companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
         {companyList.error&&<p role="alert">Não foi possível carregar empresas. Reabra o formulário para tentar novamente.</p>}
