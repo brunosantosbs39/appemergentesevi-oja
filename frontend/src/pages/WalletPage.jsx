@@ -61,7 +61,7 @@ export default function WalletPage() {
   if(wallet.isPending) return <WalletSkeleton />;
   if(wallet.error) return <div role="alert"><p>{errMsg(wallet.error)}</p><Button onClick={()=>wallet.refetch()}>Tentar novamente</Button></div>;
   if (w?.mode === "production") return <ProductionWallet wallet={w} userId={me.user_id} />;
-  return <div className="space-y-6" data-testid="wallet-page">
+  return <div className="motion-page space-y-6" data-testid="wallet-page">
     <PageHeader eyebrow="Seus pagamentos" title="Carteira" subtitle="Saldo, pagamentos por serviço e movimentações." />
     <div className="border border-border bg-card p-5" role="status">
       <h2 className="flex items-center gap-2 font-heading text-lg"><ShieldCheck className="h-5 w-5" />{w?.enabled ? "Ambiente de testes — sem dinheiro real" : "Pagamentos em preparação"}</h2>
