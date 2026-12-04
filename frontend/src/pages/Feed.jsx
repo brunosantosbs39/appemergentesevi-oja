@@ -41,7 +41,7 @@ export default function Feed() {
           <span className="flex flex-col"><span className="text-sm font-medium">Saldo da carteira</span><strong className="text-xl">{formattedBalance ?? (balance.isError ? "Consultar saldo" : "Carregando…")}</strong></span>
         </Link>
         <CategoryChips searchOnly animatedPrompt value={cat} onChange={setCat} testid="feed-category-chip" />
-        <div className="mt-3 flex justify-end">
+        <div className="mt-3 hidden justify-end lg:flex">
           <Button onClick={() => setOpen(true)} className="min-h-11 rounded-xl" data-testid="create-post-trigger-button">
             <ImagePlus className="h-4 w-4" /> Nova postagem
           </Button>

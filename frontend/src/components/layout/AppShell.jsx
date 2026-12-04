@@ -1,13 +1,15 @@
+import { Sheet, SheetTrigger, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { CreatePostDialog } from "@/components/feed/CreatePostDialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { useApi } from "@/lib/api";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { NotificationCenter } from "@/components/notifications/NotificationCenter";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useClerk } from "@clerk/react";
-import { ClipboardList, Home, Map, MessageCircle, User, Wallet, Building2, RefreshCw } from "lucide-react";
+import { ClipboardList, Home, Map, MessageCircle, User, Wallet, Building2, RefreshCw, Menu, Plus } from "lucide-react";
 import { useMe } from "@/context/MeContext";
 import { useUnread } from "@/hooks/useUnread";
 import { Logo } from "@/components/common/Misc";
@@ -43,38 +45,28 @@ const Dot = ({ n, className }) =>
     </span>
   ) : null;
 
-const Sidebar = ({ me, unread }) => (
-  <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r border-border bg-card px-5 py-7 lg:flex">
-    <div className="flex items-center justify-between gap-2"><Logo to="/feed" /><ThemeToggle compact /></div>
-    <nav aria-label="Navegação principal" className="sj-sidebar-nav mt-10 space-y-1">
-      {NAV.map(({ to, label, icon: Icon, id }) => (
-        <NavLink
-          key={id}
-          to={to}
-          data-testid={`sidebar-nav-${id}`}
-          className={({ isActive }) =>
-            cn(
-              "group flex items-center gap-3 rounded-none px-4 py-3 text-[15px] font-semibold transition-colors duration-200",
-              isActive ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground",
-            )
-          }
-        >
-          <Icon className="h-5 w-5" />
-          {label}
-          {id === "chat" && <Dot n={unread} className="ml-auto" />}
-        </NavLink>
-      ))}
-    </nav>
-    <div className="mt-auto flex items-center gap-3 rounded-none border border-border bg-card p-3">
-      <UserAvatar user={me} ring={false} />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-bold text-foreground" data-testid="sidebar-user-name">{me.name}</p>
-      </div>
-      <AccountMenu />
-    </div>
-    <LogoutButton className="mt-3 w-full" />
-  </aside>
-);
+function NavigationMenu({ me, unread }) {
+  const [open, setOpen] = useState(false);
+  const location = useLocation();
+  useEffect(() => setOpen(false), [location.pathname]);
+  return <Sheet open={open} onOpenChange={setOpen}>
+    <SheetTrigger asChild>
+      <button type="button" aria-label="Abrir menu de navegação" data-testid="navigation-menu-trigger" className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><Menu aria-hidden="true" className="h-6 w-6" /></button>
+    </SheetTrigger>
+    <SheetContent side="left" className="flex w-[min(85vw,320px)] flex-col overflow-y-auto rounded-r-3xl bg-card">
+      <SheetTitle>Menu</SheetTitle>
+      <SheetDescription className="sr-only">Navegue pelas áreas do aplicativo.</SheetDescription>
+      <nav aria-label="Navegação principal" className="mt-4 space-y-1">
+        {NAV.map(({ to, label, icon: Icon, id }) => <NavLink key={id} to={to} onClick={() => setOpen(false)} data-testid={`sidebar-nav-${id}`}
+          className={({isActive}) => cn("flex min-h-12 items-center gap-3 rounded-2xl px-4 py-3 font-semibold transition-colors",isActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+          <Icon aria-hidden="true" className="h-5 w-5" />{label}{id === "chat" && <Dot n={unread} className="ml-auto" />}
+        </NavLink>)}
+      </nav>
+      <div className="mt-auto flex items-center gap-3 border-t border-border pt-5"><UserAvatar user={me} /><span className="min-w-0 flex-1 truncate font-semibold">{me.name}</span><AccountMenu /></div>
+      <LogoutButton className="w-full" />
+    </SheetContent>
+  </Sheet>;
+}
 
 function WalletShortcut({userId}) {
   const api = useApi();
@@ -136,31 +128,25 @@ function VersionNotice() {
   ) : null;
 }
 
-const MobileTop = () => (
-  <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border/60 bg-card/80 px-4 py-3 backdrop-blur-xl lg:hidden">
-    <Logo to="/feed" />
-    <div className="flex shrink-0 items-center gap-3"><ThemeToggle compact /><LogoutButton /><AccountMenu /></div>
+const AppTop = ({ me, unread }) => (
+  <header className="sticky top-0 z-30 flex h-[72px] items-center justify-between gap-2 border-b border-border/60 bg-card/80 px-3 backdrop-blur-xl sm:px-6">
+    <div className="flex min-w-0 items-center gap-2"><NavigationMenu me={me} unread={unread} /><Logo to="/feed" /></div>
+    <ThemeToggle compact />
   </header>
 );
 
-const BottomNav = ({ unread }) => (
-  <nav aria-label="Navegação principal no celular" className="fixed inset-x-2 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 grid grid-cols-7 gap-0.5 rounded-2xl border border-border/60 bg-card/95 p-1.5 shadow-[0_12px_40px_-12px_rgba(15,23,42,0.35)] backdrop-blur-xl lg:hidden">
-    {NAV.map(({ to, label, icon: Icon, id }) => (
-      <NavLink
-        key={id}
-        to={to}
-        data-testid={`bottom-nav-${id}`}
-        aria-label={label}
-        className={({ isActive }) =>
-          cn(
-            "relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-[10px] font-semibold leading-tight transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring",
-            isActive ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground",
-          )
-        }
-      >
-        <Icon className="h-5 w-5" />
-        {label}
-        {id === "chat" && <Dot n={unread} className="absolute right-3 top-1" />}
+const MOBILE_NAV = [NAV[0], NAV[2], { id: "publish" }, NAV[3], NAV[4]];
+const BottomNav = ({ unread, onPublish }) => (
+  <nav aria-label="Navegação principal no celular" className="fixed inset-x-2 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 grid grid-cols-5 gap-0.5 rounded-2xl border border-border/60 bg-card/95 p-1.5 shadow-[0_12px_40px_-12px_rgba(15,23,42,0.35)] backdrop-blur-xl lg:hidden">
+    {MOBILE_NAV.map(({ to, label, icon: Icon, id }) => id === "publish" ? (
+      <button key={id} type="button" onClick={onPublish} aria-label="Criar publicação" data-testid="bottom-nav-publish" className="mx-auto flex min-h-14 w-full max-w-16 flex-col items-center justify-center gap-1 rounded-2xl bg-primary text-primary-foreground shadow-sm focus-visible:ring-2 focus-visible:ring-ring">
+        <Plus aria-hidden="true" className="h-7 w-7" /><span className="text-[10px] font-semibold">Publicar</span>
+      </button>
+    ) : (
+      <NavLink key={id} to={to} data-testid={`bottom-nav-${id}`} aria-label={label}
+        className={({isActive}) => cn("relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-[10px] font-semibold leading-tight transition-colors focus-visible:ring-2 focus-visible:ring-ring",isActive ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground")}>
+        <Icon aria-hidden="true" className="h-5 w-5" />{label}
+        {id === "chat" && <Dot n={unread} className="absolute right-2 top-1" />}
       </NavLink>
     ))}
   </nav>
@@ -182,15 +168,16 @@ function AttendanceNotice() {
 export default function AppShell() {
   const { me } = useMe();
   const unread = useUnread();
+  const [publishing, setPublishing] = useState(false);
+  const queryClient = useQueryClient();
   const pathname = useLocation().pathname;
   const isChat = pathname.startsWith("/chat");
   if (!me.registration_complete) return <Navigate to="/onboarding" replace />;
   return (
     <div className="sj-app min-h-screen bg-background" data-page={pathname.split("/")[1]}>
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-card focus:p-4 focus:text-foreground">Pular para o conteúdo</a>
-      <Sidebar me={me} unread={unread} />
-      {!isChat && <MobileTop />}
-      <main id="main-content" tabIndex={-1} className={isChat ? "fixed inset-0 lg:left-72" : "pb-28 lg:pb-10 lg:pl-72"}>
+      <AppTop me={me} unread={unread} />
+      <main id="main-content" tabIndex={-1} className={isChat ? "fixed inset-x-0 bottom-0 top-[72px]" : "pb-28 lg:pb-10"}>
         <div className={isChat ? "h-full" : "mx-auto max-w-6xl px-4 pt-5 sm:px-6 lg:px-10 lg:pt-10"}>
           {pathname === "/carteira" && <div className="mb-4 flex items-center justify-end gap-3"><WalletShortcut userId={me.user_id} /></div>}
           {pathname === "/feed" && <div className="mb-3 flex justify-end"><NotificationCenter /></div>}
@@ -200,7 +187,8 @@ export default function AppShell() {
           <Outlet />
         </div>
       </main>
-      {!isChat && <BottomNav unread={unread} />}
+      <CreatePostDialog open={publishing} onOpenChange={setPublishing} onCreated={() => queryClient.invalidateQueries({queryKey:["regional-feed"]})} />
+      {!isChat && <BottomNav unread={unread} onPublish={() => setPublishing(true)} />}
     </div>
   );
 }
