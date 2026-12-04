@@ -191,7 +191,8 @@ export default function AppShell() {
       {!isChat && <MobileTop />}
       <main id="main-content" tabIndex={-1} className={isChat ? "fixed inset-0 lg:left-72" : "pb-28 lg:pb-10 lg:pl-72"}>
         <div className={isChat ? "h-full" : "mx-auto max-w-6xl px-4 pt-5 sm:px-6 lg:px-10 lg:pt-10"}>
-          {["/feed", "/carteira"].includes(pathname) && <div className="mb-4 flex items-center justify-end gap-3"><WalletShortcut userId={me.user_id} />{pathname === "/feed" && <NotificationCenter />}</div>}
+          {pathname === "/carteira" && <div className="mb-4 flex items-center justify-end gap-3"><WalletShortcut userId={me.user_id} /></div>}
+          {pathname === "/feed" && <div className="mb-3 flex justify-end"><NotificationCenter /></div>}
           <VersionNotice />
           <ConnectionNotice />
           {!isChat && <AttendanceNotice />}
