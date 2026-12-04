@@ -1,6 +1,6 @@
 import { brl, catOf } from "@/lib/constants";
 import { UserAvatar } from "@/components/common/UserAvatar";
-import { RatingBadge } from "@/components/common/StarRating";
+import { Stars } from "@/components/common/StarRating";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -32,7 +32,10 @@ export const ApplicationsPanel = ({ request, onUpdated }) => {
           <Link to={`/perfil/${a.professional_id}`} aria-label={`Ver foto e perfil de ${a.professional?.name || "candidato"}`} className="rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
             <UserAvatar user={a.professional || { user_id: a.professional_id, name: "Candidato" }} className="h-12 w-12" />
           </Link>
-          <RatingBadge avg={a.professional?.rating_avg} count={a.professional?.rating_count} />
+          <span data-testid="candidate-rating" className="flex w-full flex-col items-center gap-0.5" aria-label={a.professional?.rating_count > 0 ? `Avaliação média de ${Number(a.professional.rating_avg || 0).toFixed(1).replace(".", ",")} de 5 estrelas, em ${a.professional.rating_count} avaliações` : "Ainda não possui avaliações"}>
+            <Stars value={a.professional?.rating_count > 0 ? a.professional?.rating_avg : 0} size={15} />
+            <span className="text-[10px] leading-4 text-muted-foreground">{a.professional?.rating_count > 0 ? `(${a.professional.rating_count})` : "0 avaliações"}</span>
+          </span>
         </div>
         <Link to={`/perfil/${a.professional_id}`} className="min-w-0 flex-1 pt-1 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring" aria-label={`Ver perfil de ${a.professional?.name || "candidato"}`}>
           <p className="break-words text-sm font-semibold text-foreground">{a.professional?.name || "Ver perfil do candidato"}</p>
