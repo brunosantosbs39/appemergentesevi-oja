@@ -10,8 +10,8 @@ import { UserAvatar } from "@/components/common/UserAvatar";
 import { Stars } from "@/components/common/StarRating";
 
 const Party = ({ user, label }) => (
-  <Link to={`/perfil/${user.user_id}`} className="flex min-h-14 items-start gap-3 rounded-xl bg-card px-2 py-2 transition-colors hover:bg-muted/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring" data-testid="service-request-party-link">
-    <span className="flex w-24 shrink-0 flex-col items-center gap-1.5">
+  <Link to={`/perfil/${user.user_id}`} className="flex min-h-14 items-start gap-1.5 rounded-xl bg-card px-2 py-2 transition-colors hover:bg-muted/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring" data-testid="service-request-party-link">
+    <span className="flex w-[88px] shrink-0 flex-col items-center gap-1.5">
       <UserAvatar user={user} className="h-12 w-12" />
       <span data-testid="request-party-rating" className="flex flex-col items-center gap-0.5" aria-label={user.rating_count > 0 ? `Avaliação média de ${Number(user.rating_avg || 0).toFixed(1).replace(".", ",")} de 5 estrelas, em ${user.rating_count} avaliações` : "Ainda não possui avaliações"}>
         <Stars value={user.rating_count > 0 ? user.rating_avg : 0} size={15} />
