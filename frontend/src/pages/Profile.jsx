@@ -23,7 +23,7 @@ const PostsGrid = ({ posts, onOpen }) =>
   ) : (
     <div className="grid grid-cols-3 gap-1.5 sm:gap-3" data-testid="profile-posts-grid">
       {posts.map((p) => (
-        <button key={p.id} onClick={() => onOpen(p)} aria-label="Abrir publicação do portfólio" className="sj-portfolio-item group relative aspect-square overflow-hidden rounded-none bg-card sm:rounded-none" data-testid={`profile-post-thumb-${p.id}`}>
+        <button key={p.id} onClick={() => onOpen(p)} aria-label="Abrir publicação do portfólio" className="sj-portfolio-item motion-tap group relative aspect-square overflow-hidden rounded-none bg-card sm:rounded-none" data-testid={`profile-post-thumb-${p.id}`}>
           <img src={imgUrl(p.image)} alt="" className="h-full w-full object-cover sj-portfolio-image" loading="lazy" />
           <span className="absolute inset-0 flex items-center justify-center gap-1 bg-black/50 text-sm font-bold text-white sj-portfolio-overlay">
             <Heart className="h-4 w-4 fill-white" /> {p.likes_count}
@@ -39,7 +39,7 @@ const ReviewsList = ({ reviews }) =>
   ) : (
     <div className="space-y-3" data-testid="profile-reviews-list">
       {reviews.map((r) => (
-        <div key={r.id} className="rounded-2xl border border-border bg-card p-5 shadow-sm" data-testid="profile-review-item">
+        <div key={r.id} className="motion-card rounded-2xl border border-border bg-card p-5 shadow-sm" data-testid="profile-review-item">
           <div className="flex items-center gap-3">
             <UserAvatar user={r.author} className="h-9 w-9" />
             <div className="min-w-0 flex-1">
@@ -144,7 +144,7 @@ function ProfileContent({ uid, isMe }) {
   const isPro = !!user.role;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6" data-testid="profile-page">
+    <div className="motion-page mx-auto max-w-4xl space-y-6" data-testid="profile-page">
       <ProfileHeader user={user} isMe={isMe} canHire={isPro && !isMe} onEdit={() => setEditOpen(true)} onHire={() => setHireOpen(true)} />
       {profileError && <div role="alert" className="space-y-3 rounded-2xl border border-border bg-card p-5"><p>{profileError}</p><Button variant="outline" onClick={load}>Tentar novamente</Button></div>}
       {user.bio && (
