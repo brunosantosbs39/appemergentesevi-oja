@@ -3,6 +3,8 @@ import logging
 import math
 import os
 import re
+import secrets
+import hmac
 import uuid
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
@@ -246,6 +248,15 @@ class RequestCreate(Pricing):
 class StatusIn(BaseModel):
     status: Literal["em_andamento", "concluido", "cancelado", "pendente"]
     reason: str = Field("", max_length=500)
+    code: Optional[str] = Field(None, pattern=r"^[0-9]{4}$")
+
+
+class AttendanceCodeIn(BaseModel):
+    phase: Literal["inicio", "fim"]
+
+
+class AttendanceCodeSubmit(BaseModel):
+    code: str = Field(..., pattern=r"^[0-9]{4}$")
 
 
 class ReviewIn(BaseModel):
@@ -665,6 +676,8 @@ async def enrich_requests(items: list, lat=None, lng=None, viewer_id=None) -> li
     um = await users_map(ids)
     for r in items:
         r.pop("attendance_job", None)
+        r.pop("attendance_code_inicio", None)
+        r.pop("attendance_code_fim", None)
         r.pop("alert_job", None)
         if viewer_id not in (r.get("client_id"), r.get("professional_id")):
             r.pop("last_cancellation", None)
@@ -928,6 +941,25 @@ async def change_status(rid: str, body: StatusIn, me: dict = Depends(onboarded))
     if before and body.status not in ("pendente", "cancelado") and before.get("attendance_policy_version") and before["status"] == "aceito" and before.get("attendance_due_at", "z") <= stamp:
         await record_absence(db, rid)
         raise HTTPException(409, "O prazo de 1 hora sem check-in terminou. A falta foi registrada; atualize os pedidos.")
+    if before and body.status in ("em_andamento", "concluido"):
+        phase = "inicio" if body.status == "em_andamento" else "fim"
+        field = "attendance_code_" + phase
+        if not body.code:
+            raise HTTPException(422, "Informe o código de 4 dígitos fornecido pelo contratante.")
+        # Atomic attempt count prevents parallel guesses. A successful state
+        # transition remains protected by the status and updated_at CAS below.
+        checked = await db.requests.find_one_and_update(
+            {**query, field + ".digest": {"$exists": True},
+             field + ".attempts": {"$lt": 5}},
+            {"$inc": {field + ".attempts": 1}},
+            projection={"_id": 0, field: 1},
+            return_document=ReturnDocument.BEFORE)
+        if not checked:
+            raise HTTPException(429, "Código indisponível ou limite de tentativas atingido. Peça um novo código ao contratante.")
+        entry_code = checked[field]
+        supplied = hashlib.sha256((entry_code["salt"] + body.code).encode()).hexdigest()
+        if not hmac.compare_digest(supplied, entry_code["digest"]):
+            raise HTTPException(403, "Código incorreto. Confira com o contratante.")
     if before and body.status in ("pendente", "cancelado"):
         reason = body.reason.strip()
         if len(reason) < 5:
@@ -972,7 +1004,7 @@ async def change_status(rid: str, body: StatusIn, me: dict = Depends(onboarded))
     if body.status == "pendente":
         await notify_request(before, "O profissional desistiu do pedido.")
     elif body.status in ("em_andamento", "concluido"):
-        event = "Check-in registrado: serviço iniciado" if body.status == "em_andamento" else "Check-out registrado: serviço finalizado"
+        event = "Início do serviço registrado" if body.status == "em_andamento" else "Fim do serviço registrado"
         await notify_request(r, f"{event}. Horário registrado: {stamp} (UTC). Consulte os detalhes no pedido.")
     else:
         await notify_request(r, f"Status do pedido atualizado: {STATUS_LABELS[body.status]}.")
@@ -1009,14 +1041,30 @@ async def review_request(rid: str, body: ReviewIn, me: dict = Depends(onboarded)
     return review
 
 
+@api.post("/requests/{rid}/attendance-code")
+async def issue_attendance_code(rid: str, body: AttendanceCodeIn, me: dict = Depends(onboarded)):
+    required_status = "aceito" if body.phase == "inicio" else "em_andamento"
+    code = f"{secrets.randbelow(10000):04d}"
+    salt = secrets.token_hex(16)
+    field = "attendance_code_" + body.phase
+    result = await db.requests.update_one(
+        {"id": rid, "client_id": me["user_id"], "status": required_status,
+         "professional_id": {"$ne": None}},
+        {"$set": {field: {"salt": salt, "digest": hashlib.sha256((salt + code).encode()).hexdigest(),
+                           "attempts": 0}}})
+    if not result.matched_count:
+        raise HTTPException(409, "Somente o contratante pode gerar o código para esta etapa do serviço.")
+    return {"code": code, "phase": body.phase}
+
+
 @api.post("/requests/{rid}/check-in")
-async def check_in_service(rid: str, me: dict = Depends(onboarded)):
-    return await change_status(rid, StatusIn(status="em_andamento"), me)
+async def check_in_service(rid: str, body: AttendanceCodeSubmit, me: dict = Depends(onboarded)):
+    return await change_status(rid, StatusIn(status="em_andamento", code=body.code), me)
 
 
 @api.post("/requests/{rid}/check-out")
-async def check_out_service(rid: str, me: dict = Depends(onboarded)):
-    return await change_status(rid, StatusIn(status="concluido"), me)
+async def check_out_service(rid: str, body: AttendanceCodeSubmit, me: dict = Depends(onboarded)):
+    return await change_status(rid, StatusIn(status="concluido", code=body.code), me)
 
 
 @api.post("/requests/{rid}/confirm-completion")
