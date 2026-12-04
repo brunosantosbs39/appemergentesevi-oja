@@ -48,7 +48,7 @@ export const CategoryChips = ({ value, onChange, includeAll = true, multiple = f
     <div className="min-w-0 space-y-3">
       <label htmlFor={searchId} className={animatedPrompt ? "sr-only" : "block text-sm font-medium"}>{animatedPrompt ? prompt : "Pesquisar categorias e áreas de atuação"}</label>
       <div className="relative w-full">
-        <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-muted-foreground" />
+        <Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 z-10 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
         <input id={searchId} type="search" value={query} onChange={event => { setQuery(event.target.value); if (searchOnly && !event.target.value) onChange("todos"); }}
           placeholder={animatedPrompt ? (focused ? prompt : hint) : "Ex.: eletricista, limpeza, shows..."}
           onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
