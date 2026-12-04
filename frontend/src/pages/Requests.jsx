@@ -36,11 +36,11 @@ export default function Requests() {
     if (last && last.label === label) last.items.push(r);
     else grouped.push({ label, items:[r] });
   }
-  return <section className="space-y-5" data-testid="requests-agenda-page">
+  return <section className="motion-page space-y-5" data-testid="requests-agenda-page">
     <header><p className="text-xs uppercase tracking-widest text-muted-foreground">Meus serviços</p><h1 className="font-heading text-2xl font-bold">Pedidos e agenda</h1></header>
     <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="Acompanhar pedidos">
       {[{id:"agenda",label:"Agenda",icon:CalendarDays},{id:"pedidos",label:"Pedidos",icon:ClipboardList},{id:"historico",label:"Histórico",icon:History}].map(({id,label,icon:Icon}) =>
-        <Button key={id} type="button" role="tab" aria-selected={tab===id} aria-controls={"panel-"+id} onClick={()=>setTab(id)} variant={tab===id?"default":"outline"} className="min-h-12 gap-1 rounded-lg px-1 text-xs sm:text-sm">
+        <Button key={id} type="button" role="tab" aria-selected={tab===id} aria-controls={"panel-"+id} onClick={()=>setTab(id)} variant={tab===id?"default":"outline"} className="motion-tap min-h-12 gap-1 rounded-lg px-1 text-xs sm:text-sm">
           <Icon className="h-4 w-4 shrink-0" />{label}
         </Button>)}
     </div>
