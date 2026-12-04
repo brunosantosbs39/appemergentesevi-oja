@@ -59,7 +59,16 @@ class RequestFeedTests(unittest.TestCase):
         self.assertEqual(query["status"],"pendente")
         self.assertIsNone(query["target_pro_id"])
         self.assertNotIn("category",query)
-        self.assertEqual(query["$and"][0],{"$or":[{"expires_at":None},{"expires_at":{"$gt":"2026-10-29T12:00:00"}}]})
+        self.assertEqual(query["$and"][0],{"$and":[
+            {"$or":[{"expires_at":None},{"expires_at":{"$gt":"2026-10-29T12:00:00"}}]},
+            {"$or":[{"service_start_at":None},{"service_start_at":{"$gt":"2026-10-29T12:00:00"}}]}
+        ]})
+
+    def test_open_query_checks_both_publication_and_service_deadlines(self):
+        criteria = self.ns["vacancy_open_query"]()
+        self.assertEqual(len(criteria["$and"]), 2)
+        self.assertEqual(criteria["$and"][0]["$or"][1]["expires_at"]["$gt"], "2026-10-29T12:00:00")
+        self.assertEqual(criteria["$and"][1]["$or"][1]["service_start_at"]["$gt"], "2026-10-29T12:00:00")
 
     def test_cursor_preserves_open_constraint(self):
         self.collection.rows = [{"id":str(i),"created_at":"2026"} for i in range(3)]
