@@ -1173,10 +1173,13 @@ async def start_conversation(body: ConversationIn, me: dict = Depends(onboarded)
             uid == request["client_id"] and body.user_id == request.get("professional_id")))
         if not visible or not matching_pair:
             raise HTTPException(404, "Pedido não encontrado para esta conversa")
-        if vacancy_is_full(request):
-            raise HTTPException(409, "Vaga preenchida. Não é possível iniciar contato por esta vaga.")
-        if request.get("status") != "pendente" or (request.get("expires_at") and request["expires_at"] <= now_iso()) or (request.get("service_start_at") and request["service_start_at"] <= now_iso()):
-            raise HTTPException(409, "Esta vaga não recebe mais novos contatos.")
+        if vacancy_is_full(request) or request.get("status") != "pendente" or (request.get("expires_at") and request["expires_at"] <= now_iso()) or (request.get("service_start_at") and request["service_start_at"] <= now_iso()):
+            # Existing chats are preserved for participants, including the hired professional.
+            pair_key = "|".join(sorted([uid, body.user_id]))
+            existing = await db.conversations.find_one({"pair_key": pair_key}, {"_id": 0, "id": 1})
+            if existing:
+                return {"id": existing["id"]}
+            raise HTTPException(409, "Vaga encerrada ou preenchida. Novas conversas indisponíveis.")
         request_id = body.request_id
     conv = await get_or_create_conversation(me["user_id"], body.user_id, request_id)
     return {"id": conv["id"]}
