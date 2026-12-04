@@ -6,7 +6,11 @@
 .vacancy-dot span { position:absolute; inset:-9px; border:2px solid #1118; border-radius:50%; animation:vacancy-pulse 2.4s ease-out infinite; pointer-events:none; }
 .vacancy-marker:hover .vacancy-price,.vacancy-marker:focus .vacancy-price { background:#333; transform:translateY(-3px); }
 .vacancy-marker:focus-visible { outline:3px solid #2563eb; outline-offset:3px; border-radius:24px; }
-.vacancy-popup-list { max-height:300px; overflow-y:auto; overscroll-behavior:contain; }
+/* Keep the whole description available with a single scroll area, without covering map controls or mobile navigation. */
+.vacancy-popup-list { max-height:min(55dvh, 420px); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; padding-right:2px; }
+.leaflet-popup-content:has(.vacancy-popup-list) { width:min(310px, calc(100vw - 90px)) !important; max-width:calc(100vw - 72px); margin:12px; }
+.vacancy-popup-list .leaflet-container { font:inherit; }
+@media(max-width:480px) { .vacancy-popup-list { max-height: min(50dvh, 380px); } }
 .vacancy-popup-list>div+div { margin-top:14px; padding-top:14px; border-top:1px solid #9995; }
 @keyframes vacancy-pulse { 0% {transform:scale(.5);opacity:.8} 85%,100% {transform:scale(1.7);opacity:0} }
 @media(prefers-reduced-motion:reduce) { .vacancy-dot span {animation:none;opacity:.3} .vacancy-price {transition:none} }
