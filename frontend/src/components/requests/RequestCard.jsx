@@ -29,6 +29,8 @@ export const RequestCard = ({ request: r, me, children }) => {
   const cat = catOf(r.category);
   const iAmClient = r.client_id === me.user_id;
   const other = iAmClient ? r.professional : r.client;
+  const vacancyFull = r.status === "preenchido" || (r.staffing_version && Number(r.filled_slots || 0) >= Number(r.worker_count || 1));
+  const vacancyOpen = r.status === "pendente" && !r.is_expired && !vacancyFull;
   return (
     <article
       data-testid={`service-request-${r.id}`}
@@ -68,7 +70,9 @@ export const RequestCard = ({ request: r, me, children }) => {
         </div>
         {r.image && <img src={imgUrl(r.image)} alt="" className="hidden h-20 w-20 rounded-xl object-cover sm:block" />}
       </div>
-      {!iAmClient && r.status === "pendente" && !r.direct_invitation && <ContactButton userId={r.client_id} requestId={r.id} label="Conversar com o anunciante" className="mt-5 min-h-12 w-full" testid="vacancy-chat-button" />}
+      {!iAmClient && !r.direct_invitation && (vacancyFull
+        ? <p role="status" data-testid="vacancy-filled-notice" className="mt-4 rounded-lg border border-border bg-muted px-3 py-2 text-center text-sm font-semibold text-muted-foreground">Vaga preenchida · candidaturas e contatos encerrados</p>
+        : vacancyOpen && <ContactButton userId={r.client_id} requestId={r.id} label="Conversar com o anunciante" className="mt-5 min-h-12 w-full" testid="vacancy-chat-button" />)}
       <ApplyButton request={r} />
       <ServiceAttendance request={r} />
       {children && <div className="mt-4 flex min-w-0 flex-wrap gap-2 [&>*]:max-w-full">{children}</div>}
