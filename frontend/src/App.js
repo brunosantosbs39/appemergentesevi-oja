@@ -1,5 +1,6 @@
 import "@/App.css";
 import "@/motion-system.css";
+import "@/soft-gradient.css";
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { Show } from "@clerk/react";
 import ClerkAuthProvider from "@/components/auth/ClerkAuthProvider";
