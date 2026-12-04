@@ -90,7 +90,7 @@ export const PostCard = ({ post, onDeleted, onHire }) => {
   };
 
   return (
-    <article data-testid={`feed-post-${post.id}`} className="motion-card overflow-hidden rounded-none border border-border bg-card shadow-sm">
+    <article data-testid={`feed-post-${post.id}`} className="sj-feed-card motion-card overflow-hidden rounded-none border border-border bg-card shadow-sm">
       {post.intent === "opportunity" && <p className="border-b border-border px-4 py-2 text-sm font-semibold">Busco uma oportunidade</p>}
       <PostHeader post={post} mine={mine} onDelete={remove} />
       <div className="relative aspect-square select-none bg-card" onDoubleClick={onDouble}>
