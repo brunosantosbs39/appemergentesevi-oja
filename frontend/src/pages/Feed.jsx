@@ -36,13 +36,13 @@ export default function Feed() {
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(190px,28%)]">
       <section className="min-w-0">
         <h1 className="sr-only">Feed</h1>
-        <Link to="/carteira" data-testid="feed-wallet-balance" className="mb-4 flex items-center gap-3 rounded-2xl border border-primary/20 bg-primary/15 p-4 text-foreground transition-colors hover:bg-primary/20">
+        <Link to="/carteira" data-testid="feed-wallet-balance" className="mb-4 flex min-h-20 items-center gap-3 rounded-2xl border border-primary/20 bg-primary/15 p-4 text-foreground transition-colors hover:bg-primary/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
           <Wallet className="h-7 w-7 shrink-0" aria-hidden="true" />
           <span className="flex flex-col"><span className="text-sm font-medium">Saldo da carteira</span><strong className="text-xl">{formattedBalance ?? (balance.isError ? "Consultar saldo" : "Carregando…")}</strong></span>
         </Link>
         <CategoryChips searchOnly animatedPrompt value={cat} onChange={setCat} testid="feed-category-chip" />
-        <div className="mt-4 flex justify-end">
-          <Button onClick={() => setOpen(true)} className="rounded-none" data-testid="create-post-trigger-button">
+        <div className="mt-3 flex justify-end">
+          <Button onClick={() => setOpen(true)} className="min-h-11 rounded-xl" data-testid="create-post-trigger-button">
             <ImagePlus className="h-4 w-4" /> Nova postagem
           </Button>
         </div>
