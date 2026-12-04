@@ -7,6 +7,7 @@ import { errMsg, useApi } from "@/lib/api";
 import { useMe } from "@/context/MeContext";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
 export const RequestActions = ({ request: r, onUpdated, onReview }) => {
@@ -16,27 +17,47 @@ export const RequestActions = ({ request: r, onUpdated, onReview }) => {
   const [busy, setBusy] = useState(null);
   const [cancellation, setCancellation] = useState(null);
   const [reason, setReason] = useState("");
+  const [codeStep, setCodeStep] = useState(null);
+  const [enteredCode, setEnteredCode] = useState("");
+  const [issuedCode, setIssuedCode] = useState(null);
   const isClient = r.client_id === me.user_id;
   const isPro = r.professional_id === me.user_id;
   const otherId = isClient ? r.professional_id : r.client_id;
   const reviewed = isClient ? r.client_reviewed : r.pro_reviewed;
 
-  const run = async (status, label) => {
+  const run = async (status, label, code = null) => {
     if (busy) return;
     setBusy(status);
     try {
       const action = status === "em_andamento" ? "check-in" : status === "concluido" ? "check-out" : "status";
-      const { data } = await api.post(`/requests/${r.id}/${action}`, action === "status" ? { status, reason: reason.trim() } : {});
+      const { data } = await api.post(`/requests/${r.id}/${action}`, action === "status" ? { status, reason: reason.trim(), ...(code ? { code } : {}) } : { code });
       onUpdated(data);
       toast.success(label);
       setCancellation(null);
       setReason("");
+      setCodeStep(null);
+      setEnteredCode("");
+      setIssuedCode(null);
 
     } catch (e) {
       toast.error(errMsg(e));
     } finally {
       setBusy(null);
     }
+  };
+  const requestCode = async (phase) => {
+    if (busy) return;
+    setBusy("issue");
+    try {
+      const { data } = await api.post(`/requests/${r.id}/attendance-code`, { phase });
+      setIssuedCode({ phase, code: data.code });
+    } catch (error) { toast.error(errMsg(error)); }
+    finally { setBusy(null); }
+  };
+  const confirmCode = () => {
+    if (!/^[0-9]{4}$/.test(enteredCode)) return toast.error("Informe os quatro números do código.");
+    const start = codeStep === "inicio";
+    run(start ? "em_andamento" : "concluido", start ? "Serviço iniciado" : "Serviço finalizado", enteredCode);
   };
   const confirm = async () => {
     if (busy) return;
@@ -60,6 +81,31 @@ export const RequestActions = ({ request: r, onUpdated, onReview }) => {
 
   return (
     <>
+      <Dialog open={!!codeStep} onOpenChange={open => { if (!open && !busy) { setCodeStep(null); setEnteredCode(""); } }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{codeStep === "inicio" ? "Iniciar serviço" : "Finalizar serviço"}</DialogTitle>
+            <DialogDescription>Peça ao contratante o código de 4 dígitos para confirmar esta etapa.</DialogDescription>
+          </DialogHeader>
+          <label htmlFor={`service-code-${r.id}`} className="text-sm font-medium">Código de confirmação</label>
+          <Input id={`service-code-${r.id}`} inputMode="numeric" autoComplete="one-time-code"
+            pattern="[0-9]{4}" maxLength={4} value={enteredCode}
+            onChange={event => setEnteredCode(event.target.value.replace(/\D/g, "").slice(0, 4))}
+            placeholder="0000" className="text-center text-xl tracking-widest" />
+          <Button type="button" disabled={!!busy || enteredCode.length !== 4} onClick={confirmCode}>
+            {busy && <Loader2 className="h-4 w-4 animate-spin" />} Confirmar {codeStep === "inicio" ? "início" : "conclusão"}
+          </Button>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!issuedCode} onOpenChange={open => { if (!open && !busy) setIssuedCode(null); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>{issuedCode?.phase === "inicio" ? "Código para iniciar" : "Código para finalizar"}</DialogTitle>
+            <DialogDescription>Informe este código ao profissional presencialmente. Ele é válido apenas para esta etapa do serviço.</DialogDescription>
+          </DialogHeader>
+          <p className="text-center text-3xl font-bold tracking-[0.35em]" data-testid="attendance-owner-code">{issuedCode?.code}</p>
+          <p className="text-xs text-muted-foreground">O código anterior deixa de funcionar quando um novo é gerado.</p>
+        </DialogContent>
+      </Dialog>
       <Dialog open={!!cancellation} onOpenChange={(open) => { if (!open && !busy) setCancellation(null); }}>
         <DialogContent>
           <DialogHeader>
@@ -88,22 +134,29 @@ export const RequestActions = ({ request: r, onUpdated, onReview }) => {
       )}
       {(isClient || isPro) && ["aceito", "em_andamento", "concluido"].includes(r.status) && (
         <ol aria-label="Etapas do serviço" className="my-2 grid w-full grid-cols-3 gap-2 text-center text-xs">
-          {[["aceito", "Check-in"], ["em_andamento", "Em andamento"], ["concluido", "Finalizado"]].map(([status, label], index) => (
+          {[["aceito", "A iniciar"], ["em_andamento", "Em andamento"], ["concluido", "Finalizado"]].map(([status, label], index) => (
             <li key={status} aria-current={r.status === status ? "step" : undefined} className={r.status === status ? "border-t-2 border-foreground pt-2 font-bold" : "border-t border-border pt-2 text-muted-foreground"}>
               {index + 1}. {label}
             </li>
           ))}
         </ol>
       )}
-      {isPro && r.status === "aceito" && <p className="w-full text-sm text-emerald-600">Serviço aprovado pelo contratante. Faça check-in ao chegar ao local.</p>}
+      {isClient && !!r.professional_id && ["aceito", "em_andamento"].includes(r.status) && (
+        <Button type="button" variant="outline" disabled={!!busy} className="min-h-11 w-full sm:w-auto"
+          onClick={() => requestCode(r.status === "aceito" ? "inicio" : "fim")} data-testid="issue-service-code-button">
+          {busy === "issue" && <Loader2 className="h-4 w-4 animate-spin" />}
+          {r.status === "aceito" ? "Código para iniciar" : "Código para finalizar"}
+        </Button>
+      )}
+      {isPro && r.status === "aceito" && <p className="w-full text-sm text-emerald-600">Serviço aprovado pelo contratante. Solicite o código ao contratante para iniciar.</p>}
       {isPro && r.status === "aceito" && (
-        <Button disabled={!!busy} className="rounded-none bg-secondary hover:bg-secondary" onClick={() => run("em_andamento", "Check-in registrado: serviço iniciado")} data-testid="start-service-button">
-          {spin("em_andamento") || <Play className="h-4 w-4" />} Check-in · Iniciar serviço
+        <Button disabled={!!busy} className="min-h-11 w-full rounded-lg bg-secondary hover:bg-secondary sm:w-auto" onClick={() => { setEnteredCode(""); setCodeStep("inicio"); }} data-testid="start-service-button">
+          {spin("em_andamento") || <Play className="h-4 w-4" />} Iniciar serviço
         </Button>
       )}
       {isPro && r.status === "em_andamento" && (
-        <Button disabled={!!busy} className="rounded-none" onClick={() => run("concluido", "Check-out registrado: serviço finalizado!")} data-testid="complete-service-button">
-          {spin("concluido") || <CheckCircle2 className="h-4 w-4" />} {r.payment_status === "reserved" ? "Check-out · Finalizar e receber" : "Check-out · Finalizar"}
+        <Button disabled={!!busy} className="min-h-11 w-full rounded-lg sm:w-auto" onClick={() => { setEnteredCode(""); setCodeStep("fim"); }} data-testid="complete-service-button">
+          {spin("concluido") || <CheckCircle2 className="h-4 w-4" />} Finalizar serviço
         </Button>
       )}
       {isPro && r.status === "aceito" && (
