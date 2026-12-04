@@ -145,7 +145,7 @@ const BottomNav = ({ unread, onPublish }) => (
     ) : (
       <NavLink key={id} to={to} data-testid={`bottom-nav-${id}`} aria-label={label}
         className={({isActive}) => cn("relative flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1 text-[9px] font-medium leading-tight transition-colors focus-visible:ring-2 focus-visible:ring-ring",isActive ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground")}>
-        <Icon aria-hidden="true" className="h-5 w-5" />{label}
+        <Icon aria-hidden="true" className="h-[18px] w-[18px]" />{label}
         {id === "chat" && <Dot n={unread} className="absolute right-2 top-1" />}
       </NavLink>
     ))}
