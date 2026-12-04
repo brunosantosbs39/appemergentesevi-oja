@@ -1,7 +1,7 @@
 import { Sheet, SheetTrigger, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { CreatePostDialog } from "@/components/feed/CreatePostDialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { useApi } from "@/lib/api";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
@@ -131,7 +131,7 @@ function VersionNotice() {
 const AppTop = ({ me, unread }) => (
   <header className="sticky top-0 z-30 flex h-[72px] items-center justify-between gap-2 border-b border-border/60 bg-card/80 px-3 backdrop-blur-xl sm:px-6">
     <div className="flex min-w-0 items-center gap-2"><NavigationMenu me={me} unread={unread} /><Logo to="/feed" /></div>
-    <ThemeToggle compact />
+    <div className="flex shrink-0 items-center gap-1"><NotificationCenter compact /><ThemeToggle compact /></div>
   </header>
 );
 
@@ -169,6 +169,36 @@ export default function AppShell() {
   const { me } = useMe();
   const unread = useUnread();
   const [publishing, setPublishing] = useState(false);
+  const pullStart = useRef(null);
+  const [pullRefreshing, setPullRefreshing] = useState(false);
+  const refreshingRef = useRef(false);
+  const onPullStart = (event) => {
+    if (event.touches.length !== 1 || window.scrollY > 5 || document.querySelector('[role="dialog"]')) {
+      pullStart.current = null;
+      return;
+    }
+    if (event.target.closest('input, textarea, select, button, a, [contenteditable="true"]')) {
+      pullStart.current = null;
+      return;
+    }
+    pullStart.current = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+  };
+  const onPullEnd = (event) => {
+    const start = pullStart.current;
+    pullStart.current = null;
+    if (!start || refreshingRef.current || !event.changedTouches.length || window.scrollY > 5) return;
+    const dx = event.changedTouches[0].clientX - start.x;
+    const dy = event.changedTouches[0].clientY - start.y;
+    if (dy < 80 || Math.abs(dx) > dy * 0.6) return;
+    refreshingRef.current = true;
+    setPullRefreshing(true);
+    window.dispatchEvent(new Event("app:pull-refresh"));
+    Promise.allSettled([queryClient.invalidateQueries({ refetchType: "active" })])
+      .finally(() => {
+        setPullRefreshing(false);
+        refreshingRef.current = false;
+      });
+  };
   const queryClient = useQueryClient();
   const pathname = useLocation().pathname;
   const isChat = pathname.startsWith("/chat");
@@ -177,10 +207,10 @@ export default function AppShell() {
     <div className="sj-app min-h-screen bg-background" data-page={pathname.split("/")[1]}>
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-card focus:p-4 focus:text-foreground">Pular para o conteúdo</a>
       <AppTop me={me} unread={unread} />
-      <main id="main-content" tabIndex={-1} className={isChat ? "fixed inset-x-0 bottom-0 top-[72px]" : "pb-28 lg:pb-10"}>
+      <main id="main-content" tabIndex={-1} onTouchStart={onPullStart} onTouchEnd={onPullEnd} onTouchCancel={() => { pullStart.current = null; }} className={isChat ? "fixed inset-x-0 bottom-0 top-[72px]" : "pb-28 lg:pb-10"}>
         <div className={isChat ? "h-full" : "mx-auto max-w-6xl px-4 pt-5 sm:px-6 lg:px-10 lg:pt-10"}>
           {pathname === "/carteira" && <div className="mb-4 flex items-center justify-end gap-3"><WalletShortcut userId={me.user_id} /></div>}
-          {pathname === "/feed" && <div className="mb-3 flex justify-end"><NotificationCenter /></div>}
+          {pullRefreshing && <p role="status" className="mb-3 flex items-center justify-center gap-2 text-xs text-muted-foreground"><RefreshCw className="h-4 w-4 animate-spin" /> Atualizando…</p>}
           <VersionNotice />
           <ConnectionNotice />
           {!isChat && <AttendanceNotice />}
