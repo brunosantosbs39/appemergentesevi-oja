@@ -20,7 +20,7 @@ const Party = ({ user, label }) => (
   </Link>
 );
 
-export const RequestCard = ({ request: r, me, children, showWorkflowDetails = true }) => {
+export const RequestCard = ({ request: r, me, children }) => {
   const cat = catOf(r.category);
   const iAmClient = r.client_id === me.user_id;
   const other = iAmClient ? r.professional : r.client;
@@ -63,18 +63,8 @@ export const RequestCard = ({ request: r, me, children, showWorkflowDetails = tr
         </div>
         {r.image && <img src={imgUrl(r.image)} alt="" className="hidden h-20 w-20 rounded-xl object-cover sm:block" />}
       </div>
-      {showWorkflowDetails && !other && iAmClient && r.status === "pendente" && !r.direct_invitation && (
-        <p className="mt-4 flex items-center gap-2 rounded-none bg-amber-50 p-3 text-sm text-amber-800">
-          <span className="radar-dot" /> Aguardando candidaturas. Você escolhe e aprova o profissional.
-        </p>
-      )}
       {!iAmClient && r.status === "pendente" && !r.direct_invitation && <ContactButton userId={r.client_id} requestId={r.id} label="Conversar com o anunciante" className="mt-5 min-h-12 w-full" testid="vacancy-chat-button" />}
       <ApplyButton request={r} />
-      {showWorkflowDetails && r.attendance_policy_version && <div className="mt-3 max-w-full break-words rounded-lg border border-border p-3 text-[11px] space-y-1">
-        <p>Início combinado: {new Date(r.service_start_at).toLocaleString("pt-BR")} (horário deste aparelho).</p>
-        <p>Tolerância: 15 min. Sem iniciar após 1 hora: bloqueio por 24 horas na primeira falta; 30 dias a partir da segunda.</p>
-        {r.no_show_at && <p className="font-semibold">Cancelado por ausência no início do serviço. O saldo reservado, quando existente, retorna ao contratante.</p>}
-      </div>}
       <ServiceAttendance request={r} />
       {children && <div className="mt-4 flex min-w-0 flex-wrap gap-2 [&>*]:max-w-full">{children}</div>}
     </article>
