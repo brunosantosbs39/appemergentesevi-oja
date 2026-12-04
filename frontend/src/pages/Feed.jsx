@@ -3,6 +3,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ImagePlus, Loader2, Wallet } from "lucide-react";
+import { FeedSkeleton } from "@/components/common/LoadingSkeletons";
 import { useApi } from "@/lib/api";
 import { useMe } from "@/context/MeContext";
 import { Button } from "@/components/ui/button";
@@ -37,7 +38,7 @@ export default function Feed() {
         <h1 className="sr-only">Feed</h1>
         <Link to="/carteira" data-testid="feed-wallet-balance" className="mb-4 flex min-h-20 items-center gap-3 rounded-2xl border border-primary/20 bg-primary/15 p-4 text-foreground transition-colors hover:bg-primary/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
           <Wallet className="h-7 w-7 shrink-0" aria-hidden="true" />
-          <span className="flex flex-col"><span className="text-sm font-medium">Saldo da carteira</span><strong className="text-xl">{formattedBalance ?? (balance.isError ? "Consultar saldo" : "Carregando…")}</strong></span>
+          <span className="flex flex-col"><span className="text-sm font-medium">Saldo da carteira</span><strong className="text-xl">{formattedBalance ?? (balance.isError ? "Consultar saldo" : <span className="inline-block h-5 w-24 animate-pulse rounded bg-primary/15 align-middle" aria-label="Carregando saldo" />)}</strong></span>
         </Link>
         <CategoryChips searchOnly animatedPrompt value={cat} onChange={setCat} testid="feed-category-chip" />
         <div className="mt-3 hidden justify-end lg:flex">
@@ -46,12 +47,13 @@ export default function Feed() {
           </Button>
         </div>
         <div data-testid="instagram-feed-container" className="mt-6 space-y-6">
-          {timeline.isLoading && <Loader2 aria-label="Carregando feed" className="animate-spin" />}
+          {timeline.isLoading && !items.length && <FeedSkeleton />}
           {timeline.isError && <div role="alert" className="space-y-3 border border-border p-4"><p>Não foi possível atualizar o feed.{items.length > 0 && " As publicações anteriores continuam visíveis."}</p><Button variant="outline" disabled={timeline.isFetching} onClick={() => timeline.refetch()}>{timeline.isFetching ? "Tentando novamente…" : "Tentar novamente"}</Button></div>}
           {timeline.isSuccess && !items.length && <EmptyState icon={ImagePlus} title="Nenhuma publicação ou vaga por aqui" text={timeline.data.pages[0].needs_location ? "Informe sua localização para encontrar oportunidades próximas." : "Tente outra categoria ou volte mais tarde."} action={timeline.data.pages[0].needs_location ? <Button asChild variant="outline"><Link to="/perfil/me">Atualizar localização</Link></Button> : cat !== "todos" ? <Button variant="outline" onClick={()=>setCat("todos")}>Limpar filtro</Button> : <Button variant="outline" onClick={()=>setOpen(true)}>Criar publicação</Button>} />}
           {items.map(({type,item}) => type === "request"
             ? <RequestCard key={"vaga-"+item.id} request={item} me={me} />
             : <PostCard key={"post-"+item.id} post={item} onHire={setHire} onDeleted={() => timeline.refetch()} />)}
+          {timeline.isFetchingNextPage && <FeedSkeleton count={1} />}
           {timeline.hasNextPage && <Button variant="outline" disabled={timeline.isFetching} onClick={() => timeline.fetchNextPage()}>{timeline.isFetchingNextPage ? "Carregando…" : "Carregar anteriores"}</Button>}
         </div>
       </section>
