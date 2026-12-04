@@ -61,7 +61,7 @@ export function FixSize() {
 }
 
 export const MapView = ({ center, radiusKm = 0, accuracyMeters = null, locationVersion = 0, showMe = true, onLocate, locationStatus = "idle", updatedAt, pros = [], requests = [], renderProPopup, renderRequestPopup, className, zoom = 12 }) => (
-  <div data-testid="leaflet-map-container" className={cn("relative isolate z-0 w-full min-w-0 overflow-hidden rounded-xl border border-border shadow-sm", className)}>
+  <div data-testid="leaflet-map-container" className={cn("motion-map-marker relative isolate z-0 w-full min-w-0 overflow-hidden rounded-xl border border-border shadow-sm", className)}>
     {onLocate && <button type="button" aria-label="Mostrar minha localização" title="Minha localização" onClick={onLocate} disabled={locationStatus === "locating"} data-testid="map-locate-me-button"
       className="absolute right-3 top-3 z-[500] grid h-11 w-11 place-items-center rounded-lg border border-border bg-card text-foreground shadow-md transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-70">
       {locationStatus === "locating" ? <Loader2 className="h-5 w-5 animate-spin" /> : <Crosshair className="h-5 w-5" />}
