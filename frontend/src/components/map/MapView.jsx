@@ -1,6 +1,7 @@
 import { groupRequests, requestPrice } from "@/components/map/requestMarkers.mjs";
 import "@/components/map/requestMarkers.css";
 import { useEffect } from "react";
+import { Crosshair, Loader2 } from "lucide-react";
 import { Circle, MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import L from "leaflet";
 import { imgUrl } from "@/lib/api";
@@ -58,8 +59,18 @@ export function FixSize() {
   return null;
 }
 
-export const MapView = ({ center, radiusKm = 0, accuracyMeters = null, locationVersion = 0, showMe = true, pros = [], requests = [], renderProPopup, renderRequestPopup, className, zoom = 12 }) => (
+export const MapView = ({ center, radiusKm = 0, accuracyMeters = null, locationVersion = 0, showMe = true, onLocate, locationStatus = "idle", updatedAt, pros = [], requests = [], renderProPopup, renderRequestPopup, className, zoom = 12 }) => (
   <div data-testid="leaflet-map-container" className={cn("relative overflow-hidden rounded-none border border-border shadow-sm", className)}>
+    {onLocate && <button type="button" aria-label="Mostrar minha localização" title="Minha localização" onClick={onLocate} disabled={locationStatus === "locating"} data-testid="map-locate-me-button"
+      className="absolute right-3 top-3 z-[1000] grid h-11 w-11 place-items-center rounded-lg border border-border bg-card text-foreground shadow-md transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-70">
+      {locationStatus === "locating" ? <Loader2 className="h-5 w-5 animate-spin" /> : <Crosshair className="h-5 w-5" />}
+    </button>}
+    {["denied", "timeout", "unavailable", "unsupported"].includes(locationStatus) && <div role="alert" className="absolute bottom-8 left-3 right-3 z-[1000] rounded-lg border border-border bg-card/95 p-2 text-xs shadow-md">
+      {locationStatus === "denied" ? "Permita o acesso à localização no navegador." : "Não foi possível obter sua posição. Tente novamente."}
+    </div>}
+    {showMe && Number.isFinite(accuracyMeters) && <div role="status" className="pointer-events-none absolute bottom-7 left-3 z-[1000] max-w-[65%] rounded-lg bg-card/90 px-2 py-1 text-[11px] font-medium shadow-sm">
+      Sua posição · precisão ±{Math.round(accuracyMeters)} m
+    </div>}
     <MapContainer center={[center.lat, center.lng]} zoom={zoom} scrollWheelZoom className="z-0 h-full w-full">
       <TileLayer attribution={TILE_ATTR} url={TILE_URL} />
       <Recenter center={center} locationVersion={locationVersion} accuracyMeters={accuracyMeters} />
@@ -67,7 +78,7 @@ export const MapView = ({ center, radiusKm = 0, accuracyMeters = null, locationV
       {radiusKm > 0 && (
         <Circle center={[center.lat, center.lng]} radius={radiusKm * 1000} pathOptions={{ color: "#059669", weight: 1.5, fillOpacity: 0.05 }} />
       )}
-      {showMe && <Marker position={[center.lat, center.lng]} icon={meIcon} />}
+      {showMe && <Marker position={[center.lat, center.lng]} icon={meIcon}><Popup>Você está aqui · precisão aproximada de {Math.round(accuracyMeters)} m</Popup></Marker>}
       {accuracyMeters != null && <Circle center={[center.lat, center.lng]} radius={accuracyMeters} pathOptions={{color:"#3b82f6",fillOpacity:0.12,weight:1}} />}
       {pros
         .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng) && Math.abs(p.lat)<=90 && Math.abs(p.lng)<=180)
