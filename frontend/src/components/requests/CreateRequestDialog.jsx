@@ -108,24 +108,16 @@ export const RequestForm = ({ targetPro, onCreated, onClose }) => {
         <p className="text-xs text-muted-foreground">1 publicação = 1 função.</p>
         {f.budget !== "" && Number(f.worker_count) > 1 && <p className="text-sm font-medium">Por profissional: {(Number(f.budget)*(f.billing_type==="fixed"?1:Number(f.quantity))).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</p>}
       </>}
-      {(!targetPro || !!companyList.data?.companies.length) && <details className="rounded-xl border border-border p-3"><summary className="cursor-pointer text-sm font-medium">Empresa / filial (opcional)</summary><fieldset className="mt-3 space-y-3">
-        <label className="block text-sm">Empresa<select className="mt-1 w-full border border-border bg-background p-2" value={f.company_id} onChange={e=>setF(s=>({...s,company_id:e.target.value,branch_id:""}))}><option value="">Pedido pessoal</option>{companyList.data?.companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-        {companyList.error&&<p role="alert">Não foi possível carregar empresas. Reabra o formulário para tentar novamente.</p>}
-        {f.company_id&&<><label className="block text-sm">Unidade<select className="mt-1 w-full border border-border bg-background p-2" value={f.branch_id} onChange={set("branch_id")}><option value="">Matriz</option>{companyList.data?.branches.filter(b=>b.company_id===f.company_id).map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label></>}
-      </fieldset></details>}
       {<div className="grid gap-3 sm:grid-cols-2">
         <label>Data do serviço<Input type="date" value={f.service_date} onChange={selectDate} required /></label>
         <label>Hora de início<Input ref={timeInput} type="time" value={f.service_time} onChange={set("service_time")} required /></label>
       </div>}
       <p className="text-xs text-muted-foreground">A vaga sai do feed no início do serviço ou quando for preenchida.</p>
 
+
       {!targetPro && <><Field label="Detalhes (opcional)">
         <Textarea value={f.description} onChange={set("description")} rows={3} maxLength={2000} placeholder="Ex.: Atendimento em evento para 80 convidados" data-testid="request-description-input" />
       </Field>
-      <details className="rounded-xl border border-border p-3">
-        <summary className="cursor-pointer text-sm font-medium">Encerrar candidaturas antes do início (opcional)</summary>
-        <div className="mt-3"><Input type="datetime-local" value={f.expires_at} onChange={set("expires_at")} /></div>
-      </details>
       </>}
       <Field label={savedAddress ? "Endereço da unidade selecionada" : "Endereço do serviço"}>
         <Input required={!!targetPro} readOnly={!!savedAddress} value={savedAddress || f.address} onChange={set("address")} maxLength={200} placeholder="Ex.: Rua das Flores, 120 - Pinheiros" data-testid="request-address-input" />
@@ -134,6 +126,16 @@ export const RequestForm = ({ targetPro, onCreated, onClose }) => {
       {!targetPro && <Field label="Foto (opcional)">
         <ImageUpload value={image} onChange={setImage} className="h-32" testid="request-image" />
       </Field>}
+      {!targetPro && <>      <details className="rounded-xl border border-border p-3">
+        <summary className="cursor-pointer text-sm font-medium">Encerrar candidaturas antes do início (opcional)</summary>
+        <div className="mt-3"><Input type="datetime-local" value={f.expires_at} onChange={set("expires_at")} /></div>
+      </details>
+      </>}</>}
+      {(!targetPro || !!companyList.data?.companies.length) && <details className="rounded-xl border border-border p-3"><summary className="cursor-pointer text-sm font-medium">Empresa / filial (opcional)</summary><fieldset className="mt-3 space-y-3">
+        <label className="block text-sm">Empresa<select className="mt-1 w-full border border-border bg-background p-2" value={f.company_id} onChange={e=>setF(s=>({...s,company_id:e.target.value,branch_id:""}))}><option value="">Pedido pessoal</option>{companyList.data?.companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+        {companyList.error&&<p role="alert">Não foi possível carregar empresas. Reabra o formulário para tentar novamente.</p>}
+        {f.company_id&&<><label className="block text-sm">Unidade<select className="mt-1 w-full border border-border bg-background p-2" value={f.branch_id} onChange={set("branch_id")}><option value="">Matriz</option>{companyList.data?.branches.filter(b=>b.company_id===f.company_id).map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label></>}
+      </fieldset></details>}
       {targetPro && <p className="text-sm">Ao aceitar, o profissional confirma o serviço e o valor combinado é reservado na sua carteira.</p>}
       <Button type="submit" disabled={busy} className="h-12 w-full rounded-xl text-base font-semibold" data-testid="request-submit-button">
         {busy && <Loader2 className="h-4 w-4 animate-spin" />} {targetPro ? "Enviar pedido" : "Publicar vaga"}
