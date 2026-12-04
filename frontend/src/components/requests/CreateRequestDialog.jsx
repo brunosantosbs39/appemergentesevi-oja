@@ -57,6 +57,9 @@ export const RequestForm = ({ targetPro, onCreated, onClose }) => {
   const submit = async (e) => {
     e.preventDefault();
     if (f.title.trim().length < 3) return toast.error("Descreva o serviço no título");
+    if (!f.service_date || !f.service_time) return toast.error("Informe o dia e o horário de início do serviço.");
+    if (new Date(`${f.service_date}T${f.service_time}:00`) <= new Date()) return toast.error("Escolha um horário futuro para o serviço.");
+    if (f.expires_at && new Date(f.expires_at) > new Date(`${f.service_date}T${f.service_time}:00`)) return toast.error("O prazo para candidaturas deve ser anterior ou igual ao início do serviço.");
     setBusy(true);
     try {
       const body = { ...f, address:savedAddress || f.address.trim(), service_time:f.service_time || null, service_utc_offset_minutes:f.service_date && f.service_time ? -new Date(`${f.service_date}T${f.service_time}:00`).getTimezoneOffset() : -180, category_detail:f.category==="outros" ? f.category_detail.trim() : "", company_id:f.company_id||null, branch_id:f.branch_id||null, service_date:f.service_date||null, daily_count:Number(f.daily_count), expires_at: f.expires_at ? new Date(f.expires_at).toISOString() : null, budget: null, unit_cents:f.budget===""?null:Math.round(Number(f.budget)*100), quantity:f.billing_type==="fixed"?1:Number(f.quantity), lat: pos.lat, lng: pos.lng, image, target_pro_id: targetPro?.user_id || null };
@@ -96,9 +99,9 @@ export const RequestForm = ({ targetPro, onCreated, onClose }) => {
       </div>
       {f.billing_type!=="fixed"&&<label className="block text-sm">{f.billing_type==="hourly"?"Quantidade de horas":"Quantidade de diárias"}<Input type="number" min={f.billing_type==="hourly"?"0.01":"1"} max="10000" step={f.billing_type==="hourly"?"0.01":"1"} value={f.quantity} onChange={set("quantity")} required/></label>}
       {!targetPro && <>
-        <label className="block text-sm">Quantos profissionais você precisa?<Input type="number" min="1" max="100" step="1" required value={f.worker_count} onChange={set("worker_count")} data-testid="request-worker-count" /></label>
+        <label className="block text-sm">Quantos profissionais da mesma função você precisa?<Input type="number" min="1" max="100" step="1" required value={f.worker_count} onChange={set("worker_count")} data-testid="request-worker-count" /></label>
         <p className="text-sm">Valor por profissional: {f.budget===""?"A combinar":(Number(f.budget)*(f.billing_type==="fixed"?1:Number(f.quantity))).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</p>
-        <p className="text-xs text-muted-foreground">A vaga permanece disponível até preencher todas as posições. Cada aceite reserva o pagamento daquela pessoa. Os serviços aceitos ficam em Pedidos → Compromissos.</p>
+        <p className="text-xs text-muted-foreground">Esta publicação é para uma única função. Para outra função, crie outra publicação. A vaga sai do feed quando todas as posições forem preenchidas ou no início marcado, o que ocorrer primeiro. Cada profissional aprovado terá seu próprio compromisso em Pedidos → Compromissos.</p>
       </>}
       {(!targetPro || !!companyList.data?.companies.length) && <fieldset className="space-y-3 border border-border p-3"><legend>Empresa / filial (opcional)</legend>
         <label className="block text-sm">Empresa<select className="mt-1 w-full border border-border bg-background p-2" value={f.company_id} onChange={e=>setF(s=>({...s,company_id:e.target.value,branch_id:""}))}><option value="">Pedido pessoal</option>{companyList.data?.companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
@@ -109,17 +112,17 @@ export const RequestForm = ({ targetPro, onCreated, onClose }) => {
         <Input value={f.title} onChange={set("title")} maxLength={100} placeholder="Ex.: Trocar chuveiro queimado" data-testid="request-title-input" />
       </Field>
       {<div className="grid gap-3 sm:grid-cols-2">
-        <label>Data do serviço<Input type="date" value={f.service_date} onChange={selectDate} required={!!targetPro || !!f.service_time} /></label>
-        <label>Hora de início<Input ref={timeInput} type="time" value={f.service_time} onChange={set("service_time")} required={!!targetPro} /></label>
+        <label>Data do serviço<Input type="date" min={new Date().toLocaleDateString("en-CA")} value={f.service_date} onChange={selectDate} required /></label>
+        <label>Hora de início<Input ref={timeInput} type="time" value={f.service_time} onChange={set("service_time")} required /></label>
       </div>}
-      <p className="text-xs text-muted-foreground">Horário local deste aparelho. {targetPro ? "" : "Agendamento opcional; sem horário definido não há falta automática."}</p>
+      <p className="text-xs text-muted-foreground">Horário local deste aparelho. A publicação recebe candidaturas somente até o início marcado; compromissos aprovados continuam acessíveis depois disso.</p>
       {f.service_date && f.service_time && <p className="border border-border p-3 text-sm">Tolerância de 15 minutos. Após 1 hora sem check-in: falta automática e bloqueio de candidaturas e publicações por 24 horas na primeira falta e 30 dias a partir da segunda.</p>}
       {!targetPro && <><Field label="Detalhes">
         <Textarea value={f.description} onChange={set("description")} rows={3} maxLength={2000} placeholder="Conte mais sobre o serviço, horário preferido..." data-testid="request-description-input" />
       </Field>
-      <Field label="Receber candidaturas até (opcional)">
+      <Field label="Encerrar candidaturas antes do início (opcional)">
         <Input type="datetime-local" value={f.expires_at} onChange={set("expires_at")} />
-        <p className="text-xs text-muted-foreground">Horário local do aparelho. A vaga sai da divulgação no prazo definido. Serviços aprovados continuam no histórico.</p>
+        <p className="text-xs text-muted-foreground">Sem prazo antecipado, a publicação expira automaticamente no dia e horário de início. Se todas as posições forem preenchidas antes, ela sai do feed imediatamente.</p>
       </Field>
       </>}
       <Field label={savedAddress ? "Endereço da unidade selecionada" : "Endereço do serviço"}>
