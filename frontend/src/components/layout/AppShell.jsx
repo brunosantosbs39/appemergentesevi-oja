@@ -139,20 +139,21 @@ function VersionNotice() {
 const MobileTop = () => (
   <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border/60 bg-card/80 px-4 py-3 backdrop-blur-xl lg:hidden">
     <Logo to="/feed" />
-    <div className="flex items-center gap-2"><ThemeToggle compact /><LogoutButton /><AccountMenu /></div>
+    <div className="flex shrink-0 items-center gap-3"><ThemeToggle compact /><LogoutButton /><AccountMenu /></div>
   </header>
 );
 
 const BottomNav = ({ unread }) => (
-  <nav aria-label="Navegação principal no celular" className="fixed inset-x-2 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 grid grid-cols-7 rounded-none border border-border/60 bg-card/85 p-1.5 shadow-[0_12px_40px_-12px_rgba(15,23,42,0.35)] backdrop-blur-xl lg:hidden">
+  <nav aria-label="Navegação principal no celular" className="fixed inset-x-2 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 grid grid-cols-7 gap-0.5 rounded-2xl border border-border/60 bg-card/95 p-1.5 shadow-[0_12px_40px_-12px_rgba(15,23,42,0.35)] backdrop-blur-xl lg:hidden">
     {NAV.map(({ to, label, icon: Icon, id }) => (
       <NavLink
         key={id}
         to={to}
         data-testid={`bottom-nav-${id}`}
+        aria-label={label}
         className={({ isActive }) =>
           cn(
-            "relative flex min-h-12 min-w-0 flex-col items-center gap-0.5 rounded-none py-2 text-[10px] font-semibold transition-colors duration-200",
+            "relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-[10px] font-semibold leading-tight transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring",
             isActive ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground",
           )
         }
