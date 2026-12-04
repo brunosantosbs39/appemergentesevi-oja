@@ -14,6 +14,7 @@ import { CategoryChips } from "@/components/common/CategoryChips";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { RatingBadge } from "@/components/common/StarRating";
 import { MapView } from "@/components/map/MapView";
+import { MapSkeleton } from "@/components/common/LoadingSkeletons";
 import { CreateRequestDialog } from "@/components/requests/CreateRequestDialog";
 
 const ProPopup = ({ p, canHire, onHire }) => (
@@ -123,7 +124,7 @@ export default function MapPage() {
       <CategoryChips compact value={cat} onChange={setCat} testid="map-category-chip" />
       {mapError && <p role="alert" className="mt-3 text-xs text-destructive">Não foi possível atualizar os resultados.</p>}
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <MapView
+        {pros === null && !mapError ? <MapSkeleton /> : <MapView
           center={pos}
           onLocate={locate}
           locationStatus={status}
@@ -137,7 +138,7 @@ export default function MapPage() {
           className="h-[65svh] min-h-[390px] rounded-xl sm:h-[560px]"
           renderProPopup={(p) => <ProPopup p={p} canHire={true} onHire={setHire} />}
           renderRequestPopup={(r) => <ReqPopup r={r} />}
-        />
+        />}
         <div className="space-y-3 lg:max-h-[560px] lg:overflow-y-auto lg:pr-1" data-testid="map-pros-list">
           <p className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground" data-testid="map-results-count">
             {pros === null ? "Buscando..." : `${pros.length} profissionais${isPro ? ` • ${reqs.length} pedidos` : ""}`}
