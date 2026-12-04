@@ -91,7 +91,7 @@ export const MapView = ({ center, radiusKm = 0, accuracyMeters = null, locationV
       {groupRequests(requests).map((group) => (
         <Marker key={group.key} position={[group.lat, group.lng]} icon={reqIcon(group)}
           zIndexOffset={500} title={group.items.length > 1 ? `${group.items.length} vagas neste local` : `${group.items[0].title}: ${requestPrice(group.items[0])}`}>
-          {renderRequestPopup && <Popup maxWidth={300}><div className="vacancy-popup-list">
+          {renderRequestPopup && <Popup minWidth={240} maxWidth={340} autoPan autoPanPaddingTopLeft={[12, 88]} autoPanPaddingBottomRight={[12, 92]}><div className="vacancy-popup-list">
             {group.items.map(r=><div key={r.id}>{renderRequestPopup(r)}</div>)}
           </div></Popup>}
         </Marker>
