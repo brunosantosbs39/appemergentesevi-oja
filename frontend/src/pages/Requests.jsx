@@ -20,6 +20,15 @@ export default function Requests() {
   const agenda = mine?.filter(r => !r.staffing_version && r.professional_id && ["aceito","em_andamento"].includes(r.status)).sort((a,b) => startsAt(a) - startsAt(b)) ?? null;
   const pending = mine?.filter(r => !r.parent_request_id && !["concluido","cancelado"].includes(r.status) && !(r.status === "pendente" && r.is_expired) && !(r.professional_id && ["aceito","em_andamento"].includes(r.status))) ?? null;
   const history = mine?.filter(r => ["concluido","cancelado"].includes(r.status) || (r.is_expired && ["pendente","preenchido"].includes(r.status) && !r.parent_request_id)) ?? null;
+  // Only actionable items count: candidates awaiting the owner's decision or direct invitations for this professional.
+  const attentionCount = pending?.reduce((total, r) => {
+    const open = r.status === "pendente" && !r.is_expired;
+    if (!open) return total;
+    if (r.client_id === me.user_id) {
+      return total + (r.applications || []).filter(a => a.status === "pending").length;
+    }
+    return total + (r.direct_invitation && r.target_pro_id === me.user_id ? 1 : 0);
+  }, 0) ?? 0;
   useEffect(() => {
     if (review) return;
     const next = items?.find(r => r.status === "concluido" && r.check_out_at && (r.client_id === me.user_id ? !r.client_reviewed : r.professional_id === me.user_id && !r.pro_reviewed) && !sessionStorage.getItem("review-prompt:" + me.user_id + ":" + r.id));
@@ -40,8 +49,9 @@ export default function Requests() {
     <header><p className="text-xs uppercase tracking-widest text-muted-foreground">Meus serviços</p><h1 className="font-heading text-2xl font-bold">Pedidos e agenda</h1></header>
     <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="Acompanhar pedidos">
       {[{id:"agenda",label:"Agenda",icon:CalendarDays},{id:"pedidos",label:"Pedidos",icon:ClipboardList},{id:"historico",label:"Histórico",icon:History}].map(({id,label,icon:Icon}) =>
-        <Button key={id} type="button" role="tab" aria-selected={tab===id} aria-controls={"panel-"+id} onClick={()=>setTab(id)} variant={tab===id?"default":"outline"} className="motion-tap min-h-12 gap-1 rounded-lg px-1 text-xs sm:text-sm">
+        <Button key={id} type="button" role="tab" aria-selected={tab===id} aria-controls={"panel-"+id} onClick={()=>setTab(id)} variant={tab===id?"default":"outline"} className="motion-tap relative min-h-12 gap-1 rounded-lg px-1 text-xs sm:text-sm">
           <Icon className="h-4 w-4 shrink-0" />{label}
+          {id === "pedidos" && attentionCount > 0 && <span data-testid="requests-attention-badge" aria-label={`${attentionCount} candidaturas ou convites aguardando ação`} className="pointer-events-none absolute -right-1 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-background bg-red-600 px-1 text-[10px] font-bold leading-none text-white">{attentionCount > 9 ? "9+" : attentionCount}</span>}
         </Button>)}
     </div>
     {error && <div role="alert" className="space-y-2 border border-border p-3 text-sm">Não foi possível atualizar os pedidos. <Button variant="outline" size="sm" onClick={reload}>Tentar novamente</Button></div>}
