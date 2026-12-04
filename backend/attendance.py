@@ -36,7 +36,7 @@ def acceptance(request):
     start = datetime.fromisoformat(request['service_start_at'])
     if start <= utcnow():
         raise HTTPException(409, 'O horário do serviço já passou. Publique um novo pedido com data e hora atualizadas.')
-    return {'attendance_job':{'state':'ready','available_at':max(utcnow(), start-timedelta(minutes=15)), 'attempts':0}}
+    return {'attendance_job':{'state':'ready','available_at':max(utcnow(), start-timedelta(hours=1)), 'attempts':0}}
 
 
 async def absent(db, rid, moment=None):
@@ -104,11 +104,21 @@ async def attendance_job(db, request):
         await absent(db,current['id'],moment)
         return True, {}
     late = moment >= start + timedelta(minutes=15)
-    stage = 'late' if late else 'reminder'
-    if moment >= start - timedelta(minutes=15):
-        await send_notice(db,current['professional_id'], 'Atraso no serviço' if late else 'Lembrete do serviço',
-            ('A tolerância de 15 minutos terminou. ' if late else 'Seu serviço está próximo. Faça check-in ao chegar. ') +
-            'Após 1 hora sem check-in: bloqueio de 24 horas na primeira falta e 30 dias a partir da segunda.',
-            '/pedidos',dedup_key=f'attendance:{current["id"]}:{current["professional_id"]}:{stage}',strict=True)
-    next_time = start + (timedelta(hours=1) if late else timedelta(minutes=15))
+    if late:
+        stage = 'late'
+        title = 'Atraso no serviço'
+        body = 'A tolerância de 15 minutos terminou. Faça check-in. Após 1 hora sem check-in, será registrada uma falta.'
+        next_time = start + timedelta(hours=1)
+    elif moment >= start - timedelta(minutes=15):
+        stage = 'reminder15'
+        title = 'Serviço começando em breve'
+        body = 'Seu serviço começa em breve. Confira o local e faça check-in ao chegar.'
+        next_time = start + timedelta(minutes=15)
+    else:
+        stage = 'reminder60'
+        title = 'Serviço em aproximadamente 1 hora'
+        body = 'Seu serviço está próximo. Confira o horário e prepare-se para o deslocamento.'
+        next_time = start - timedelta(minutes=15)
+    await send_notice(db, current['professional_id'], title, body,
+        '/pedidos', dedup_key=f'attendance:{current["id"]}:{current["professional_id"]}:{stage}', strict=True)
     return False, {'available_at':next_time}
