@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useApi, errMsg } from "@/lib/api";
 import { useMe } from "@/context/MeContext";
 import { PageHeader } from "@/components/common/Misc";
+import { WalletSkeleton } from "@/components/common/LoadingSkeletons";
 import { Button } from "@/components/ui/button";
 
 const money = value => ((value || 0) / 100).toLocaleString("pt-BR", {style:"currency",currency:"BRL"});
@@ -57,7 +58,7 @@ export default function WalletPage() {
     else toast.info(statusLabel[data.status] || "Operação em processamento");
   };
   const input="mt-2 w-full border border-border bg-background px-3 py-3 text-sm text-foreground";
-  if(wallet.isPending) return <p role="status">Carregando carteira...</p>;
+  if(wallet.isPending) return <WalletSkeleton />;
   if(wallet.error) return <div role="alert"><p>{errMsg(wallet.error)}</p><Button onClick={()=>wallet.refetch()}>Tentar novamente</Button></div>;
   if (w?.mode === "production") return <ProductionWallet wallet={w} userId={me.user_id} />;
   return <div className="space-y-6" data-testid="wallet-page">
