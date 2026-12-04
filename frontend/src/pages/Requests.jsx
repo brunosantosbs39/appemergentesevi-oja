@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { CalendarDays, ClipboardList, History, Loader2 } from "lucide-react";
+import { CalendarDays, ClipboardList, History } from "lucide-react";
+import { RequestsSkeleton } from "@/components/common/LoadingSkeletons";
 import { useMe } from "@/context/MeContext";
 import { useMyRequests } from "@/components/requests/useMyRequests";
 import { RequestList } from "@/components/requests/ClientRequests";
@@ -47,15 +48,15 @@ export default function Requests() {
     <div id={"panel-"+tab} role="tabpanel">
       {tab==="agenda" && <>
         <p className="mb-4 text-sm text-muted-foreground">Serviços confirmados em ordem de data. O profissional recebe lembretes antes do horário.</p>
-        {items===null && <Loader2 className="mx-auto my-8 h-6 w-6 animate-spin" />}
+        {items===null && <RequestsSkeleton />}
         {items!==null && !agenda.length && <EmptyState icon={CalendarDays} title="Nenhum serviço agendado" text="Um serviço aparece aqui automaticamente depois da contratação." />}
         {grouped.map(group=><div key={group.label} className="mb-6 space-y-3">
           <h2 className="border-b border-border pb-2 text-sm font-bold capitalize">{group.label}</h2>
           <RequestList items={group.items} {...actions} />
         </div>)}
       </>}
-      {tab==="pedidos" && <RequestList items={pending} {...actions} empty={<EmptyState icon={ClipboardList} title="Nenhum pedido pendente" text="Aqui ficam suas publicações, candidaturas e pedidos recebidos." />} />}
-      {tab==="historico" && <RequestList items={history} {...actions} empty={<EmptyState icon={History} title="Sem histórico" text="Serviços encerrados e vagas expiradas aparecerão aqui." />} />}
+      {tab==="pedidos" && (items===null ? <RequestsSkeleton /> : <RequestList items={pending} {...actions} empty={<EmptyState icon={ClipboardList} title="Nenhum pedido pendente" text="Aqui ficam suas publicações, candidaturas e pedidos recebidos." />} />)}
+      {tab==="historico" && (items===null ? <RequestsSkeleton /> : <RequestList items={history} {...actions} empty={<EmptyState icon={History} title="Sem histórico" text="Serviços encerrados e vagas expiradas aparecerão aqui." />} />)}
     </div>
     {hasMore && <Button variant="outline" disabled={loadingMore} onClick={()=>loadMore().catch(()=>{})}>{loadingMore?"Carregando...":"Carregar mais pedidos"}</Button>}
     <ReviewDialog key={review?.id} request={review} onClose={()=>setReview(null)} onDone={id=>markReviewed(id,review.client_id===me.user_id?"client_reviewed":"pro_reviewed")} />
