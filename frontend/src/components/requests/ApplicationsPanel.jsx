@@ -23,10 +23,17 @@ export const ApplicationsPanel = ({ request, onUpdated }) => {
     } catch (err) { toast.error(errMsg(err)); } finally { setBusy(null); }
   };
   if (request.direct_invitation) return request.status === "pendente" ? <p>Aguardando o aceite do profissional.</p> : null;
-  if (!request.applications?.length) return <p className="text-sm text-muted-foreground">Nenhuma candidatura recebida ainda.</p>;
+  if (!request.applications?.length) return <p className="text-sm text-muted-foreground">Nenhuma candidatura recebida ainda. Mais de um profissional pode se candidatar à mesma vaga.</p>;
+  const awaiting = request.applications.filter(a => a.status === "pending");
+  const candidates = [...request.applications].sort((a, b) => {
+    if (a.status === "pending" && b.status !== "pending") return -1;
+    if (a.status !== "pending" && b.status === "pending") return 1;
+    return (a.applied_at || "").localeCompare(b.applied_at || "");
+  });
   return <section className="w-full space-y-3 border-t border-border pt-4" aria-label="Candidaturas recebidas">
     <h4 className="font-bold">Candidaturas ({request.applications.length})</h4>
-    {request.applications.map((a) => <div key={a.professional_id} className="space-y-3 rounded-lg border border-border p-3">
+    {request.status === "pendente" && awaiting.length > 0 && <p className="text-xs text-muted-foreground" data-testid="applications-choice-hint">{awaiting.length} {awaiting.length === 1 ? "profissional aguardando" : "profissionais aguardando"} sua escolha. Compare os perfis e aprove quem preferir; candidatar-se não garante a vaga.</p>}
+    {candidates.map((a) => <div key={a.professional_id} className="space-y-3 rounded-lg border border-border p-3">
       <div className="flex min-w-0 items-start gap-3">
         <div className="flex w-24 shrink-0 flex-col items-center gap-1.5">
           <Link to={`/perfil/${a.professional_id}`} aria-label={`Ver foto e perfil de ${a.professional?.name || "candidato"}`} className="rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
