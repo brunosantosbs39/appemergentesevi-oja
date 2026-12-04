@@ -58,7 +58,7 @@ export const ClientRequests = () => {
         <Button type="button" variant="outline" className="mt-2" onClick={reload}>Tentar novamente</Button>
       </div>}
       <Tabs defaultValue="ativos">
-        <TabsList className="rounded-none bg-muted/70 p-1">
+        <TabsList className="h-auto flex-wrap justify-start rounded-none bg-muted/70 p-1">
           <TabsTrigger value="ativos" className="rounded-none px-5" data-testid="client-tab-active">Ativos {active ? `(${active.length})` : ""}</TabsTrigger>
           <TabsTrigger value="aguardando" className="rounded-none px-5">Aguardando início {awaitingStart ? `(${awaitingStart.length})` : ""}</TabsTrigger>
           <TabsTrigger value="historico" className="rounded-none px-5" data-testid="client-tab-history">Histórico</TabsTrigger>
