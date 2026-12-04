@@ -14,7 +14,7 @@ const Party = ({ user, label }) => (
     <UserAvatar user={user} className="h-11 w-11" />
     <div className="min-w-0 flex-1">
       <p className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">{label}</p>
-      <p className="truncate text-base font-semibold text-foreground">{user.name}</p>
+      <p className="truncate text-sm font-semibold text-foreground">{user.name}</p>
     </div>
     <RatingBadge avg={user.rating_avg} count={user.rating_count} />
   </Link>
@@ -33,7 +33,7 @@ export const RequestCard = ({ request: r, me, children }) => {
       <div className="mt-3 flex min-w-0 items-start gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">{r.category_detail || cat.label}</span>
+            <span className="min-w-0 break-words font-mono text-[9px] uppercase tracking-wider text-muted-foreground">{r.category_detail || cat.label}</span>
             <StatusBadge status={r.deleted_at ? "excluido" : r.status} />
             {r.is_expired && r.status === "pendente" && <span className="text-xs font-semibold text-muted-foreground">Prazo encerrado</span>}
             {r.target_pro_id && r.status === "pendente" && (
