@@ -54,22 +54,22 @@ export default function PixWithdrawal({ wallet, userId }) {
       lock.current = false;
     }
   }
-  return <section id="sacar-saldo" className="scroll-mt-24 space-y-4 border border-border bg-card p-5">
-    <h2 className="text-xl">Sacar via Pix</h2>
+  return <section id="sacar-saldo" className="scroll-mt-24 space-y-3 rounded-xl border border-border bg-card p-4 text-sm">
+    <h2 className="text-lg font-semibold">Sacar via Pix</h2>
     <p>Saldo disponível: {format(wallet.available_cents)}</p>
     {wallet.withdrawals_enabled && !pending ?
       <form onSubmit={submit} className="space-y-3">
         {!wallet.available_cents && <p>O saque fica disponível quando houver saldo confirmado.</p>}
         <label className="block">Valor do saque (R$)
-          <input className="block w-full border bg-background p-3" inputMode="decimal" required readOnly={confirmation} value={amount} onChange={e => setAmount(e.target.value)} />
+          <input className="mt-1.5 block min-h-11 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm" inputMode="decimal" required readOnly={confirmation} value={amount} onChange={e => setAmount(e.target.value)} />
         </label>
         <label className="block">Tipo de chave Pix
-          <select className="block w-full border bg-background p-3" disabled={confirmation} value={keyType} onChange={e => { setKeyType(e.target.value); setDestination(""); setMessage(""); }}>
+          <select className="mt-1.5 block min-h-11 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm" disabled={confirmation} value={keyType} onChange={e => { setKeyType(e.target.value); setDestination(""); setMessage(""); }}>
             {Object.entries(keyTypes).map(([type, label]) => <option key={type} value={type}>{label}</option>)}
           </select>
         </label>
         <label className="block">{keyTypes[keyType]}
-          <input className="block w-full border bg-background p-3" required readOnly={confirmation} type={keyType === "EMAIL" ? "email" : "text"} inputMode={({CPF:"numeric", CNPJ:"numeric", PHONE:"tel", EMAIL:"email"})[keyType] || "text"} autoComplete="off" maxLength={254} value={destination} onChange={e => setDestination(e.target.value)} />
+          <input className="mt-1.5 block min-h-11 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm" required readOnly={confirmation} type={keyType === "EMAIL" ? "email" : "text"} inputMode={({CPF:"numeric", CNPJ:"numeric", PHONE:"tel", EMAIL:"email"})[keyType] || "text"} autoComplete="off" maxLength={254} value={destination} onChange={e => setDestination(e.target.value)} />
         </label>
         {confirmation && <p>Confirme o envio de {format(cents)} para a chave acima.</p>}
         <Button disabled={busy || wallet.available_cents <= 0} type="submit">{busy ? "Enviando solicitação…" : confirmation ? "Confirmar saque" : "Revisar saque"}</Button>
