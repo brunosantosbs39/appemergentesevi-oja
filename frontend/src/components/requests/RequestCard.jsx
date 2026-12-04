@@ -2,7 +2,7 @@ import { ApplyButton } from "@/components/requests/ApplyButton";
 import { ContactButton } from "@/components/chat/ContactButton";
 import { ServiceAttendance } from "@/components/requests/ServiceAttendance";
 import { Link } from "react-router-dom";
-import { Clock, MapPin, Navigation, Target, Wallet } from "lucide-react";
+import { Clock, MapPin, Navigation, Target, Wallet, CalendarDays } from "lucide-react";
 import { imgUrl } from "@/lib/api";
 import { ago, brl, catOf, km } from "@/lib/constants";
 import { StatusBadge } from "@/components/common/Misc";
@@ -22,7 +22,6 @@ const Party = ({ user, label }) => (
 
 export const RequestCard = ({ request: r, me, children }) => {
   const cat = catOf(r.category);
-  const Icon = cat.icon;
   const iAmClient = r.client_id === me.user_id;
   const other = iAmClient ? r.professional : r.client;
   return (
@@ -30,10 +29,8 @@ export const RequestCard = ({ request: r, me, children }) => {
       data-testid={`service-request-${r.id}`}
       className="animate-fade-up rounded-none border border-border bg-card p-5 shadow-sm transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-foreground/40 hover:shadow-lg"
     >
-      <div className="flex items-start gap-4">
-        <div className="grid h-12 w-12 shrink-0 place-items-center rounded-none bg-secondary text-foreground">
-          <Icon className="h-5 w-5" />
-        </div>
+      {other && <div className="border-b border-border pb-3"><Party user={other} label={iAmClient ? "Profissional" : "Contratante"} /></div>}
+      <div className="mt-4 flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">{r.category_detail || cat.label}</span>
@@ -48,31 +45,27 @@ export const RequestCard = ({ request: r, me, children }) => {
           {r.staffing_version && <p className="mt-2 text-sm">{r.filled_slots || 0} de {r.worker_count} posições preenchidas · valor por profissional</p>}
           {r.parent_request_id && <p className="mt-2 text-xs text-muted-foreground">{iAmClient ? "Você contratou este serviço" : "Você trabalha neste serviço"}</p>}
           {r.description && <p className="mt-1 line-clamp-3 text-sm text-foreground">{r.description}</p>}
-          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-base text-muted-foreground">
             <span className="inline-flex items-center gap-1 font-semibold text-foreground" data-testid="service-request-budget">
-              <Wallet className="h-3.5 w-3.5 text-foreground" /> {brl(r.agreed_budget ?? r.my_application?.negotiated_budget ?? r.budget)}
+              <Wallet className="h-4 w-4 text-foreground" /> {brl(r.agreed_budget ?? r.my_application?.negotiated_budget ?? r.budget)}
             </span>
-            {r.service_date && r.service_time && <span>Agendado para {r.service_date.split("-").reverse().join("/")} às {r.service_time}</span>}
-            {r.address && <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {r.address}</span>}
+            {r.service_date && r.service_time && <span className="inline-flex items-center gap-1"><CalendarDays className="h-4 w-4 shrink-0" /> Agendado para {r.service_date.split("-").reverse().join("/")} às {r.service_time}</span>}
+            {r.address && <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" /> {r.address}</span>}
             {r.distance_km != null && (
               <span className="inline-flex items-center gap-1" data-testid="service-request-distance">
-                <Navigation className="h-3.5 w-3.5" /> {km(r.distance_km)}
+                <Navigation className="h-4 w-4" /> {km(r.distance_km)}
               </span>
             )}
-            {r.expires_at && <span className="text-xs">{r.is_expired ? "Prazo encerrado" : "Candidaturas até"}: {new Date(r.expires_at).toLocaleString("pt-BR")}</span>}
-            <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {ago(r.created_at)}</span>
+            {r.expires_at && <span>{r.is_expired ? "Prazo encerrado" : "Candidaturas até"}: {new Date(r.expires_at).toLocaleString("pt-BR")}</span>}
+            <span className="inline-flex items-center gap-1"><Clock className="h-4 w-4" /> {ago(r.created_at)}</span>
           </div>
         </div>
         {r.image && <img src={imgUrl(r.image)} alt="" className="hidden h-20 w-20 rounded-none object-cover sm:block" />}
       </div>
-      {other ? (
-        <Party user={other} label={iAmClient ? "Profissional" : "Contratante"} />
-      ) : (
-        iAmClient && r.status === "pendente" && !r.direct_invitation && (
-          <p className="mt-4 flex items-center gap-2 rounded-none bg-amber-50 p-3 text-sm text-amber-800">
-            <span className="radar-dot" /> Aguardando candidaturas. Você escolhe e aprova o profissional.
-          </p>
-        )
+      {!other && iAmClient && r.status === "pendente" && !r.direct_invitation && (
+        <p className="mt-4 flex items-center gap-2 rounded-none bg-amber-50 p-3 text-sm text-amber-800">
+          <span className="radar-dot" /> Aguardando candidaturas. Você escolhe e aprova o profissional.
+        </p>
       )}
       {!iAmClient && r.status === "pendente" && !r.direct_invitation && <ContactButton userId={r.client_id} requestId={r.id} label="Conversar com o anunciante" className="mt-4 w-full" testid="vacancy-chat-button" />}
       <ApplyButton request={r} />
