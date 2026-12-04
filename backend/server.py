@@ -644,7 +644,8 @@ async def get_or_create_conversation(a: str, b: str, request_id: Optional[str] =
                                                       return_document=ReturnDocument.AFTER)
 
 
-async def add_message(conv: dict, sender_id: Optional[str], text: str, system: bool = False, **extra) -> dict:
+async def add_message(conv: dict, sender_id: Optional[str], text: str, system: bool = False,
+                      notify_only: Optional[str] = None, notice_title: Optional[str] = None, **extra) -> dict:
     msg = {"id": new_id(), "conversation_id": conv["id"], "sender_id": sender_id, "text": text, "system": system,
            "created_at": now_iso()}
     msg["updated_at"] = msg["created_at"]
@@ -654,8 +655,8 @@ async def add_message(conv: dict, sender_id: Optional[str], text: str, system: b
     await db.conversations.update_one({"id": conv["id"]}, {"$set": {"last_message": text[:140], "last_at": msg["created_at"]},
                                                            "$inc": inc})
     for participant in conv["participants"]:
-        if participant != sender_id:
-            title = "Atualização do serviço" if system else "Nova mensagem no Chama aê"
+        if participant != sender_id and (notify_only is None or participant == notify_only):
+            title = notice_title or ("Atualização do serviço" if system else "Nova mensagem no Chama aê")
             body = text if system else "Você recebeu uma contraproposta." if extra.get("kind") == "proposal" else "Você recebeu uma mensagem de áudio." if extra.get("kind") == "audio" else "Você recebeu uma nova mensagem."
             await send_notice(db, participant, title, body, f"/chat/{conv['id']}")
     return msg
@@ -912,8 +913,28 @@ async def decide_application(rid: str, professional_id: str, body: ApplicationDe
     if not r:
         raise HTTPException(409, "Candidatura indisponível ou ação não autorizada")
     conv = await get_or_create_conversation(r["client_id"], professional_id, rid)
-    text = "Candidatura aprovada. O profissional poderá fazer check-in ao chegar e check-out ao sair." if body.status == "approved" else "O contratante recusou esta candidatura."
-    await add_message(conv, None, text, system=True)
+    if body.status == "approved":
+        date = r.get("service_date")
+        time = r.get("service_time")
+        if date and time:
+            day = "-".join(reversed(date.split("-"))) if len(date.split("-")) == 3 else date
+            scheduled = f"Início combinado: {day} às {time[:5]}."
+        else:
+            scheduled = "Confira o horário combinado nos detalhes do pedido."
+        policy = (
+            " Tolerância de 15 minutos após o horário marcado. "
+            "Após 1 hora sem check-in, será registrada uma falta e poderão ocorrer bloqueios "
+            "de 24 horas na primeira falta e 30 dias a partir da segunda."
+            if r.get("attendance_policy_version") else ""
+        )
+        text = (f"Sua candidatura para \"{r['title']}\" foi aprovada! "
+                f"{scheduled} Solicite ao contratante o código para fazer check-in ao chegar "
+                f"e check-out ao concluir.{policy}")
+        # The candidate receives the approval alert; the contractor has already acted.
+        await add_message(conv, None, text, system=True, notify_only=professional_id,
+                          notice_title="Candidatura aprovada")
+    else:
+        await add_message(conv, None, "O contratante recusou esta candidatura.", system=True)
     return (await enrich_requests([r], me.get("lat"), me.get("lng"), viewer_id=me["user_id"]))[0]
 
 
