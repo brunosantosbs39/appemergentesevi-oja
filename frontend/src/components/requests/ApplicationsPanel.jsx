@@ -27,21 +27,27 @@ export const ApplicationsPanel = ({ request, onUpdated }) => {
   return <section className="w-full space-y-3 border-t border-border pt-4" aria-label="Candidaturas recebidas">
     <h4 className="font-bold">Candidaturas ({request.applications.length})</h4>
     {request.applications.map((a) => <div key={a.professional_id} className="space-y-3 rounded-lg border border-border p-3">
-      <Link to={`/perfil/${a.professional_id}`} className="flex min-h-14 items-center gap-3 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring" aria-label={`Ver perfil de ${a.professional?.name || "candidato"}`}>
-        <UserAvatar user={a.professional || { user_id: a.professional_id, name: "Candidato" }} className="h-12 w-12 shrink-0" />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-foreground">{a.professional?.name || "Ver perfil do candidato"}</p>
-          <p className="truncate text-xs text-muted-foreground">{a.professional?.headline || (a.professional?.categories?.[0] ? catOf(a.professional.categories[0]).label : "Ver perfil profissional")}</p>
+      <div className="flex min-w-0 items-start gap-3">
+        <div className="flex w-[76px] shrink-0 flex-col items-center gap-1.5">
+          <Link to={`/perfil/${a.professional_id}`} aria-label={`Ver foto e perfil de ${a.professional?.name || "candidato"}`} className="rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
+            <UserAvatar user={a.professional || { user_id: a.professional_id, name: "Candidato" }} className="h-12 w-12" />
+          </Link>
+          <RatingBadge avg={a.professional?.rating_avg} count={a.professional?.rating_count} />
         </div>
-        {a.professional?.rating_avg != null && <RatingBadge avg={a.professional.rating_avg} count={a.professional.rating_count} />}
-      </Link>
+        <Link to={`/perfil/${a.professional_id}`} className="min-w-0 flex-1 pt-1 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring" aria-label={`Ver perfil de ${a.professional?.name || "candidato"}`}>
+          <p className="break-words text-sm font-semibold text-foreground">{a.professional?.name || "Ver perfil do candidato"}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{a.professional?.headline || (a.professional?.categories?.[0] ? catOf(a.professional.categories[0]).label : "Ver perfil profissional")}</p>
+        </Link>
+      </div>
       <p className="text-xs text-muted-foreground">{applicationLabel(a.status)}</p>
       <p className="text-sm">{a.negotiated_budget != null ? `Valor negociado: ${brl(a.negotiated_budget)}` : `Valor anunciado: ${brl(request.budget)}`}</p>
-      <div className="grid grid-cols-3 gap-2">
-        <ContactButton userId={a.professional_id} label="Conversar" className="min-h-11 min-w-0 px-2 text-xs sm:text-sm" />
+      <div className="grid grid-cols-2 gap-2">
+        <div className="col-span-2 sm:col-span-1">
+          <ContactButton userId={a.professional_id} requestId={request.id} label="Conversar" className="min-h-11 w-full min-w-0 rounded-lg px-3 text-sm" />
+        </div>
         {request.status === "pendente" && !request.is_expired && a.status === "pending" && <>
-          <Button type="button" disabled={!!busy} onClick={() => decide(a.professional_id, "approved")} className="min-h-11 min-w-0 rounded-lg px-2 text-xs sm:text-sm">{busy === a.professional_id && <Loader2 className="h-4 w-4 animate-spin" />}Aprovar</Button>
-          <Button type="button" variant="outline" disabled={!!busy} onClick={() => decide(a.professional_id, "declined")} className="min-h-11 min-w-0 rounded-lg px-2 text-xs sm:text-sm">Recusar</Button>
+          <Button type="button" disabled={!!busy} onClick={() => decide(a.professional_id, "approved")} className="min-h-11 min-w-0 rounded-lg px-3 text-sm">{busy === a.professional_id && <Loader2 className="h-4 w-4 animate-spin" />}Aprovar</Button>
+          <Button type="button" variant="outline" disabled={!!busy} onClick={() => decide(a.professional_id, "declined")} className="min-h-11 min-w-0 rounded-lg px-3 text-sm">Recusar</Button>
         </>}
       </div>
     </div>)}
