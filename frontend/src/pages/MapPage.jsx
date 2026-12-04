@@ -59,7 +59,7 @@ const ReqPopup = ({ r }) => (
 );
 
 const ProListItem = ({ p }) => (
-  <Link to={`/perfil/${p.user_id}`} data-testid={`map-pro-list-item-${p.user_id}`} className="flex items-center gap-3 rounded-lg border border-border bg-card p-3 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-foreground/50">
+  <Link to={`/perfil/${p.user_id}`} data-testid={`map-pro-list-item-${p.user_id}`} className="motion-card motion-tap flex items-center gap-3 rounded-lg border border-border bg-card p-3 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-foreground/50">
     <UserAvatar user={p} ring />
     <div className="min-w-0 flex-1">
       <p className="truncate text-sm font-bold text-foreground">{p.name}</p>
@@ -111,7 +111,7 @@ export default function MapPage() {
   }, [api, pos.lat, pos.lng, cat, radius, isPro]);
 
   return (
-    <div>
+    <div className="motion-page">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h1 className="min-w-0 text-xl font-bold leading-tight">Mapa de oportunidades</h1>
         <Select value={String(radius)} onValueChange={(v) => setRadius(Number(v))}>
