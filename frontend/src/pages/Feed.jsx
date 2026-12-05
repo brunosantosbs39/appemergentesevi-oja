@@ -1,94 +1,63 @@
-import { mergeItems } from "@/lib/pagination";
-import { Link } from "react-router-dom";
 import { RequestCard } from "@/components/requests/RequestCard";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ImagePlus, Loader2 } from "lucide-react";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { ImagePlus, Loader2, Wallet } from "lucide-react";
+import { FeedSkeleton } from "@/components/common/LoadingSkeletons";
 import { useApi } from "@/lib/api";
 import { useMe } from "@/context/MeContext";
 import { Button } from "@/components/ui/button";
-import { EmptyState, PageHeader } from "@/components/common/Misc";
+import { EmptyState } from "@/components/common/Misc";
 import { CategoryChips } from "@/components/common/CategoryChips";
 import { PostCard } from "@/components/feed/PostCard";
 import { CreatePostDialog } from "@/components/feed/CreatePostDialog";
-import { FeaturedPros } from "@/components/feed/FeaturedPros";
 import { CreateRequestDialog } from "@/components/requests/CreateRequestDialog";
 
 export default function Feed() {
   const api = useApi();
   const { me } = useMe();
   const [cat, setCat] = useState("todos");
-  const [posts, setPosts] = useState(null);
-  const [vacancies, setVacancies] = useState([]);
   const [open, setOpen] = useState(false);
   const [hire, setHire] = useState(null);
-  const catRef = useRef(cat);
-  catRef.current = cat;
-  const cursor = useRef(null);
-  const initialized = useRef(false);
-  const [hasMore, setHasMore] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const loadMore = async () => {
-    if (!cursor.current || loadingMore) return;
-    setLoadingMore(true);
-    try {
-      const { data, headers } = await api.get("/posts", { params: { ...(cat !== "todos" ? { category: cat } : {}), before: cursor.current } });
-      if (catRef.current !== cat) return;
-      setPosts((previous) => mergeItems(previous, data));
-      cursor.current = headers["x-next-cursor"] || null; setHasMore(!!cursor.current);
-    } finally { setLoadingMore(false); }
-  };
-
-  const load = useCallback(async () => {
-    const { data, headers } = await api.get("/posts", { params: cat !== "todos" ? { category: cat } : {} });
-    if (catRef.current !== cat) return;
-    setPosts((previous) => {
-      const next = headers["x-next-cursor"];
-      const boundary = next ? JSON.parse(atob(next.replace(/-/g, "+").replace(/_/g, "/"))) : null;
-      const older = boundary ? (previous || []).filter((post) => post.created_at < boundary[0] || post.created_at === boundary[0] && post.id < boundary[1]) : [];
-      return mergeItems(older, data).sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id)).filter((post) => !post.expires_at || new Date(post.expires_at) > new Date());
-    });
-    if (!initialized.current) { initialized.current = true; cursor.current = headers["x-next-cursor"] || null; setHasMore(!!cursor.current); }
-  }, [api, cat]);
-
-  useEffect(() => {
-    cursor.current = null; initialized.current = false; setHasMore(false); setPosts(null);
-    load().catch(() => setPosts([]));
-    const timer = setInterval(() => document.visibilityState === "visible" && load().catch(() => {}), 15000);
-    return () => clearInterval(timer);
-  }, [load]);
-
-  useEffect(() => {
-    const loadVacancies = () => api.get("/requests/available", { params: { radius_km: 0, limit: 3, ...(cat !== "todos" ? { category: cat } : {}) } }).then(({ data }) => setVacancies(data.slice(0, 3))).catch(() => {});
-    loadVacancies();
-    const timer = setInterval(() => document.visibilityState === "visible" && loadVacancies(), 30000);
-    return () => clearInterval(timer);
-  }, [api, me.role, cat]);
-
+  const balance = useQuery({queryKey:["wallet-balance",me.user_id],queryFn:async ()=>(await api.get("/wallet/balance")).data,refetchInterval:15000});
+  const cents = balance.data?.available_cents;
+  const formattedBalance = Number.isInteger(cents) ? (cents/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"}) : null;
+  const timeline = useInfiniteQuery({
+    queryKey: ["regional-feed", me.user_id, me.lat, me.lng, cat],
+    initialPageParam: null,
+    queryFn: async ({pageParam, signal}) => (await api.get("/feed/regional", {signal, params:{
+      category:cat === "todos" ? undefined : cat, before:pageParam || undefined
+    }})).data,
+    getNextPageParam: page => page.next_cursor || undefined,
+    refetchInterval: 30000
+  });
+  const items = timeline.data?.pages.flatMap(page => page.items) || [];
   return (
-    <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="motion-page mx-auto w-full max-w-3xl">
       <section className="min-w-0">
-        <PageHeader eyebrow={`Olá, ${me.name?.split(" ")[0] || ""}`} title="Feed" subtitle="Trabalhos recentes de profissionais perto de você.">
-          <Button onClick={() => setOpen(true)} className="rounded-none" data-testid="create-post-trigger-button">
+        <h1 className="sr-only">Feed</h1>
+        <Link to="/carteira" data-testid="feed-wallet-balance" className="motion-tap mb-4 flex min-h-20 items-center gap-3 rounded-2xl border border-primary/20 bg-primary/15 p-4 text-foreground transition-colors hover:bg-primary/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
+          <Wallet className="h-7 w-7 shrink-0" aria-hidden="true" />
+          <span className="flex flex-col"><span className="text-sm font-medium">Saldo da carteira</span><strong className="text-xl">{formattedBalance ?? (balance.isError ? "Consultar saldo" : <span className="inline-block h-5 w-24 animate-pulse rounded bg-primary/15 align-middle" aria-label="Carregando saldo" />)}</strong></span>
+        </Link>
+        <CategoryChips searchOnly animatedPrompt value={cat} onChange={setCat} testid="feed-category-chip" />
+        <div className="mt-3 hidden justify-end lg:flex">
+          <Button onClick={() => setOpen(true)} className="min-h-11 rounded-xl" data-testid="create-post-trigger-button">
             <ImagePlus className="h-4 w-4" /> Nova postagem
           </Button>
-        </PageHeader>
-        <CategoryChips value={cat} onChange={setCat} testid="feed-category-chip" />
-        <div data-testid="instagram-feed-container" className="mt-6 max-w-xl space-y-6">
-          {vacancies.length > 0 && <section className="space-y-4" aria-label="Vagas abertas"><div className="flex items-center justify-between"><h2 className="font-heading text-xl font-bold">Vagas abertas</h2><Link to="/pedidos" className="text-sm underline">Ver todas as vagas</Link></div>{vacancies.map((r) => <RequestCard key={r.id} request={r} me={me} />)}</section>}
-          {posts === null && <Loader2 className="mx-auto h-6 w-6 animate-spin text-foreground" />}
-          {posts?.length === 0 && (
-            <EmptyState icon={ImagePlus} title="Nada por aqui ainda" text="Seja o primeiro a publicar nesta categoria." testid="feed-empty-state" />
-          )}
-          {posts?.map((p) => (
-            <PostCard key={p.id} post={p} onHire={setHire} onDeleted={(id) => setPosts((prev) => prev.filter((x) => x.id !== id))} />
-          ))}
-          {hasMore && <Button variant="outline" disabled={loadingMore} onClick={() => loadMore().catch(() => {})}>{loadingMore ? "Carregando..." : "Carregar publicações anteriores"}</Button>}
+        </div>
+        <div data-testid="instagram-feed-container" className="mt-6 space-y-6">
+          {timeline.isLoading && !items.length && <FeedSkeleton />}
+          {timeline.isError && <div role="alert" className="space-y-3 border border-border p-4"><p>Não foi possível atualizar o feed.{items.length > 0 && " As publicações anteriores continuam visíveis."}</p><Button variant="outline" disabled={timeline.isFetching} onClick={() => timeline.refetch()}>{timeline.isFetching ? "Tentando novamente…" : "Tentar novamente"}</Button></div>}
+          {timeline.isSuccess && !items.length && <EmptyState icon={ImagePlus} title="Nenhuma publicação ou vaga por aqui" text={timeline.data.pages[0].needs_location ? "Informe sua localização para encontrar oportunidades próximas." : "Tente outra categoria ou volte mais tarde."} action={timeline.data.pages[0].needs_location ? <Button asChild variant="outline"><Link to="/perfil/me">Atualizar localização</Link></Button> : cat !== "todos" ? <Button variant="outline" onClick={()=>setCat("todos")}>Limpar filtro</Button> : <Button variant="outline" onClick={()=>setOpen(true)}>Criar publicação</Button>} />}
+          {items.map(({type,item}) => type === "request"
+            ? <RequestCard key={"vaga-"+item.id} request={item} me={me} showWorkflowDetails={false} />
+            : <PostCard key={"post-"+item.id} post={item} onHire={setHire} onDeleted={() => timeline.refetch()} />)}
+          {timeline.isFetchingNextPage && <FeedSkeleton count={1} />}
+          {timeline.hasNextPage && <Button variant="outline" disabled={timeline.isFetching} onClick={() => timeline.fetchNextPage()}>{timeline.isFetchingNextPage ? "Carregando…" : "Carregar anteriores"}</Button>}
         </div>
       </section>
-      <aside className="hidden xl:block">
-        <FeaturedPros />
-      </aside>
-      <CreatePostDialog open={open} onOpenChange={setOpen} onCreated={(p) => setPosts((prev) => [p, ...(prev || [])])} />
+      <CreatePostDialog open={open} onOpenChange={setOpen} onCreated={() => timeline.refetch()} />
       <CreateRequestDialog open={!!hire} onOpenChange={(o) => !o && setHire(null)} targetPro={hire} />
     </div>
   );
