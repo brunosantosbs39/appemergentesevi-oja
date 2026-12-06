@@ -940,16 +940,19 @@ async def decide_application(rid: str, professional_id: str, body: ApplicationDe
             day = "-".join(reversed(date.split("-"))) if len(date.split("-")) == 3 else date
             scheduled = f"Início combinado: {day} às {time[:5]}."
         else:
-            scheduled = "Confira o horário combinado nos detalhes do pedido."
+            scheduled = "O contratante ainda vai propor a data e o horário do serviço. Confirme-os em Pedidos antes do check-in."
         policy = (
             " Tolerância de 15 minutos após o horário marcado. "
             "Após 1 hora sem check-in, será registrada uma falta e poderão ocorrer bloqueios "
             "de 24 horas na primeira falta e 30 dias a partir da segunda."
             if r.get("attendance_policy_version") else ""
         )
+        if date and time:
+            instruction = " Solicite ao contratante o código para fazer check-in ao chegar e check-out ao concluir."
+        else:
+            instruction = " A geração do código de check-in será liberada após sua confirmação do horário."
         text = (f"Sua candidatura para \"{r['title']}\" foi aprovada! "
-                f"{scheduled} Solicite ao contratante o código para fazer check-in ao chegar "
-                f"e check-out ao concluir.{policy}")
+                f"{scheduled}{instruction}{policy}")
         # The candidate receives the approval alert; the contractor has already acted.
         await add_message(conv, None, text, system=True, notify_only=professional_id,
                           notice_title="Candidatura aprovada")
