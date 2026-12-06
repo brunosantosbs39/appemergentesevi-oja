@@ -19,6 +19,7 @@ export const CreatePostDialog = ({ open, onOpenChange, onCreated, kind = "public
   const [intent, setIntent] = useState("hire");
   const [image, setImage] = useState(null);
   const [caption, setCaption] = useState("");
+  const [categoryDetail, setCategoryDetail] = useState("");
   const [category, setCategory] = useState(me.categories?.[0] || "outros");
   const [locName, setLocName] = useState(me.city || "");
   const [coords, setCoords] = useState(me.lat != null ? { lat: me.lat, lng: me.lng } : null);
@@ -43,7 +44,7 @@ export const CreatePostDialog = ({ open, onOpenChange, onCreated, kind = "public
     if (!image) return toast.error("Adicione uma foto");
     setBusy(true);
     try {
-      const { data } = await api.post("/posts", { kind, intent: kind === "publication" ? "opportunity" : null, expires_at: kind === "publication" && expiry ? new Date(expiry).toISOString() : null, request_id: kind === "publication" ? requestId || null : null, image, caption, category, location_name: locName || null, ...(coords || {}) });
+      const { data } = await api.post("/posts", { kind, intent: kind === "publication" ? "opportunity" : null, expires_at: kind === "publication" && expiry ? new Date(expiry).toISOString() : null, request_id: kind === "publication" ? requestId || null : null, image, caption, category, category_detail:category==="outros"?categoryDetail.trim():"", location_name: locName || null, ...(coords || {}) });
       onCreated(data);
       toast.success(kind === "portfolio" ? "Trabalho adicionado ao portfólio!" : "Postagem publicada!");
       setImage(null);
@@ -58,19 +59,18 @@ export const CreatePostDialog = ({ open, onOpenChange, onCreated, kind = "public
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto rounded-none sm:max-w-2xl" data-testid="create-post-dialog">
-        <DialogHeader>
-          <DialogTitle className="font-heading text-2xl font-extrabold">{kind === "portfolio" ? "Adicionar trabalho ao portfólio" : "Nova publicação"}</DialogTitle>
-          <DialogDescription>{kind === "portfolio" ? "Apresente trabalhos realizados. Eles ficam disponíveis permanentemente no seu perfil." : "Defina a validade. Publicações vinculadas a vagas saem da divulgação no check-in ou no prazo definido."}</DialogDescription>
+      <DialogContent className="max-h-[92vh] overflow-y-auto rounded-2xl sm:max-w-2xl" data-testid="create-post-dialog">
+        <DialogHeader className={kind === "publication" ? "sr-only" : undefined}>
+          <DialogTitle className="font-heading text-2xl font-extrabold">{kind === "portfolio" ? "Adicionar trabalho ao portfólio" : "Publicar vaga"}</DialogTitle>
+          <DialogDescription>{kind === "portfolio" ? "Apresente trabalhos realizados. Eles ficam disponíveis permanentemente no seu perfil." : "Preencha os dados do serviço."}</DialogDescription>
         </DialogHeader>
         {kind === "publication" && <fieldset className="space-y-2">
-          <legend className="font-semibold">O que você quer publicar?</legend>
+          <legend className="font-semibold">O que você quer fazer?</legend>
           <div className="grid grid-cols-2 gap-2">
             {[{id: "hire", label: "Quero contratar"}, {id: "opportunity", label: "Busco uma oportunidade"}].map((option) => <Button key={option.id} type="button" variant={intent === option.id ? "default" : "outline"} aria-pressed={intent === option.id} onClick={() => setIntent(option.id)} className="h-auto min-h-12 whitespace-normal" data-testid={`publish-intent-${option.id}`}>{option.label}</Button>)}
           </div>
-          <p className="text-sm text-muted-foreground">{intent === "hire" ? "Precisa de ajuda em casa ou na empresa? Publique o serviço e escolha quem contratar." : "Divulgue o serviço que você oferece, sua disponibilidade e sua região de atendimento."}</p>
         </fieldset>}
-        {kind === "publication" && intent === "hire" ? <RequestForm onCreated={() => { toast.success("Veja candidaturas e acompanhe o serviço em Pedidos → Quero contratar."); }} onClose={() => onOpenChange(false)} /> : <>
+        {kind === "publication" && intent === "hire" ? <RequestForm onClose={() => onOpenChange(false)} /> : <>
         <div className="grid gap-5 sm:grid-cols-2">
           <ImageUpload value={image} onChange={setImage} className="aspect-square" testid="create-post-image" label="Escolher foto" />
           <div className="space-y-4">
@@ -86,6 +86,7 @@ export const CreatePostDialog = ({ open, onOpenChange, onCreated, kind = "public
                   {CATEGORIES.map((c) => <SelectItem key={c.slug} value={c.slug}>{c.label}</SelectItem>)}
                 </SelectContent>
               </Select>
+              {category==="outros" && <label className="block">Função ou área de atuação<input className="w-full border bg-background p-2" value={categoryDetail} maxLength={100} onChange={e=>setCategoryDetail(e.target.value)} /></label>}
             </div>
             <div className="space-y-1.5">
               <Label>Local</Label>

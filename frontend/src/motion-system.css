@@ -1,0 +1,70 @@
+/* Chama Aê Motion System — movement only; existing brand colors remain untouched. */
+.sj-app {
+  --motion-fast: 140ms;
+  --motion-standard: 220ms;
+  --motion-slow: 300ms;
+  --motion-ease: cubic-bezier(.2,.8,.2,1);
+  --motion-press: .975;
+}
+@keyframes sj-motion-enter {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes sj-motion-badge {
+  from { transform: scale(.86); opacity: .65; }
+  to { transform: scale(1); opacity: 1; }
+}
+.sj-app .motion-page {
+  animation: sj-motion-enter var(--motion-slow) var(--motion-ease) both;
+}
+.sj-app .motion-card {
+  animation: sj-motion-enter var(--motion-standard) var(--motion-ease) both;
+  transition: box-shadow var(--motion-standard) var(--motion-ease),
+              border-color var(--motion-standard) var(--motion-ease);
+}
+.sj-app .motion-card:hover { box-shadow: 0 7px 20px -15px currentColor; }
+.sj-app .motion-list > .motion-card:nth-child(2) { animation-delay: 35ms; }
+.sj-app .motion-list > .motion-card:nth-child(3) { animation-delay: 70ms; }
+.sj-app .motion-list > .motion-card:nth-child(n+4) { animation-delay: 90ms; }
+.sj-app .motion-value { font-variant-numeric: tabular-nums; }
+.sj-app .motion-badge { animation: sj-motion-badge var(--motion-fast) var(--motion-ease) both; }
+/* Native controls retain a >=44px hit target; active feedback is transient only. */
+@media (hover: hover) and (pointer: fine) {
+  .sj-app .motion-tap:hover { transform: translateY(-1px); }
+}
+.sj-app .motion-tap {
+  transition: transform var(--motion-fast) var(--motion-ease),
+              box-shadow var(--motion-fast) var(--motion-ease);
+  touch-action: manipulation;
+}
+.sj-app .motion-tap:active { transform: scale(var(--motion-press)); }
+/* Leaflet handles its own pan/zoom. Animate only the custom marker artwork. */
+.sj-app .motion-map-marker .pin-pro,
+.sj-app .motion-map-marker .vacancy-price {
+  transition: transform var(--motion-standard) var(--motion-ease);
+}
+.sj-app .motion-map-marker:hover .pin-pro,
+.sj-app .motion-map-marker:hover .vacancy-price { transform: scale(1.06); }
+/* In chat, only animate newly mounted rows, never move the composer. */
+.sj-app .sj-conversation { animation: sj-motion-enter var(--motion-standard) var(--motion-ease) both; }
+.sj-app .sj-conversation:nth-child(2) { animation-delay: 30ms; }
+.sj-app .sj-conversation:nth-child(3) { animation-delay: 60ms; }
+.sj-app .sj-conversation:nth-child(n+4) { animation-delay: 80ms; }
+@media (max-width: 640px) {
+  .sj-app .motion-card:hover { box-shadow: none; }
+  .sj-app .motion-page { animation-duration: 200ms; }
+  .sj-app .motion-list > .motion-card { animation-delay: 0ms; }
+  .sj-app .sj-conversation { animation-delay: 0ms !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sj-app .motion-page,
+  .sj-app .motion-card,
+  .sj-app .motion-badge,
+  .sj-app .sj-conversation { animation: none !important; }
+  .sj-app .motion-tap,
+  .sj-app .motion-map-marker .pin-pro,
+  .sj-app .motion-map-marker .vacancy-price { transition: none !important; }
+  .sj-app .motion-tap:active,
+  .sj-app .motion-map-marker:hover .pin-pro,
+  .sj-app .motion-map-marker:hover .vacancy-price { transform: none !important; }
+}
