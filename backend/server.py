@@ -762,7 +762,9 @@ async def create_request(body: RequestCreate, background_tasks: BackgroundTasks,
             raise HTTPException(400, "Profissional inválido")
     await check_image(body.image, me["user_id"])
     wallet_reservation = real_selected()
-    if wallet_reservation:
+    # QA can publish open vacancies without funding them; acceptance still reserves real balance.
+    allow_unfunded_vacancy = not body.target_pro_id and os.getenv("CHAMAAE_ALLOW_UNFUNDED_VACANCIES") == "true"
+    if wallet_reservation and not allow_unfunded_vacancy:
         per_worker = body.total_cents()
         if per_worker is None:
             per_worker = cents(body.budget or 0)
