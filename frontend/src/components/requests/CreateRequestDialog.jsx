@@ -17,7 +17,7 @@ import ProductionWallet from "@/components/wallet/ProductionWallet";
 
 const money = cents => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-function RequestTopUp({ balance, onClose, userId }) {
+function RequestTopUp({ balance, onClose, userId, targetPro }) {
   const api = useApi();
   const wallet = useQuery({
     queryKey: ["wallet", userId],
@@ -36,7 +36,7 @@ function RequestTopUp({ balance, onClose, userId }) {
           <DialogDescription>
             {missing
               ? "Seu saldo não cobre o valor da vaga. Adicione saldo via Pix sem sair do formulário."
-              : "Você já tem saldo para retomar o envio. Os dados da vaga foram mantidos."}
+              : `Volte ao formulário e clique em ${targetPro ? "Enviar pedido" : "Publicar vaga"} novamente. Os dados foram mantidos.`}
           </DialogDescription>
         </DialogHeader>
         {missing > 0 && <>
@@ -195,7 +195,7 @@ export const RequestForm = ({ targetPro, onCreated, onClose }) => {
         {busy && <Loader2 className="h-4 w-4 animate-spin" />} {targetPro ? "Enviar pedido" : "Publicar vaga"}
       </Button>
     </form>
-    {topUp && <RequestTopUp balance={topUp} userId={me.user_id} onClose={() => setTopUp(null)} />}
+    {topUp && <RequestTopUp balance={topUp} userId={me.user_id} targetPro={targetPro} onClose={() => setTopUp(null)} />}
     </>
   );
 };
