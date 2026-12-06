@@ -225,6 +225,7 @@ class ProposalStatusIn(BaseModel):
 
 
 class RequestCreate(Pricing):
+    availability_mode: Literal["scheduled", "until_filled"] = "scheduled"
     worker_count: int = Field(1, strict=True, ge=1, le=100)
     service_utc_offset_minutes: int = Field(-180, ge=-720, le=840)
     service_time: Optional[str] = Field(None, pattern=r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")
@@ -731,8 +732,14 @@ async def create_request(body: RequestCreate, background_tasks: BackgroundTasks,
     if body.service_date:
         try: datetime.strptime(body.service_date, "%Y-%m-%d")
         except ValueError: raise HTTPException(400, "Data de serviço inválida")
-    if not body.service_date or not body.service_time:
+    if body.target_pro_id and body.availability_mode != "scheduled":
+        raise HTTPException(422, "Pedidos diretos precisam de data e horário.")
+    if body.availability_mode == "scheduled" and (not body.service_date or not body.service_time):
         raise HTTPException(422, "Informe data e horário de início. A vaga ficará disponível até esse momento.")
+    if body.availability_mode == "until_filled" and (body.service_date or body.service_time):
+        raise HTTPException(422, "Vagas até o preenchimento não devem ter início agendado.")
+    if body.expires_at is not None:
+        raise HTTPException(422, "O encerramento é automático. Não informe um prazo manual de candidaturas.")
     if body.category not in CATEGORIES:
         raise HTTPException(400, "Categoria inválida")
     if body.category == "outros" and len(body.category_detail.strip()) < 2:
@@ -759,11 +766,8 @@ async def create_request(body: RequestCreate, background_tasks: BackgroundTasks,
     if body.unit_cents is not None:
         doc["budget"] = body.total_cents() / 100
     doc["title"] = doc["title"].strip()
-    service_start = datetime.fromisoformat(doc["service_start_at"])
-    custom_expiry = expiration_iso(body.expires_at)
-    if custom_expiry and datetime.fromisoformat(custom_expiry) > service_start:
-        raise HTTPException(422, "O prazo de candidaturas não pode ultrapassar o início do serviço.")
-    doc["expires_at"] = custom_expiry or service_start.isoformat()
+    # Scheduled vacancies close at their service start; until-filled vacancies have no deadline.
+    doc["expires_at"] = doc.get("service_start_at") if body.availability_mode == "scheduled" else None
     if not body.target_pro_id:
         doc.update(staffing_version=1, filled_slots=0)
         doc["alert_job"] = pending_job()
