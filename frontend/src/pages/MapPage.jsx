@@ -1,3 +1,4 @@
+import "leaflet/dist/leaflet.css";
 import { startPolling } from "@/lib/polling.mjs";
 import { requestPrice } from "@/components/map/requestMarkers.mjs";
 import { ApplyButton } from "@/components/requests/ApplyButton";

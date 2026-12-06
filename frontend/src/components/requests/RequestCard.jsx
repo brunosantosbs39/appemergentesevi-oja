@@ -68,7 +68,7 @@ export const RequestCard = ({ request: r, me, children }) => {
             <span className="inline-flex items-center gap-1"><Clock className="h-4 w-4 shrink-0" /> {ago(r.created_at)}</span>
           </div>
         </div>
-        {r.image && <img src={imgUrl(r.image)} alt="" className="hidden h-20 w-20 rounded-xl object-cover sm:block" />}
+        {r.image && <img src={imgUrl(r.image)} alt="" loading="lazy" decoding="async" className="hidden h-20 w-20 rounded-xl object-cover sm:block" />}
       </div>
       {!iAmClient && !r.direct_invitation && (vacancyFull
         ? <p role="status" data-testid="vacancy-filled-notice" className="mt-4 rounded-lg border border-border bg-muted px-3 py-2 text-center text-sm font-semibold text-muted-foreground">Vaga preenchida · candidaturas e contatos encerrados</p>
