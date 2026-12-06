@@ -246,6 +246,12 @@ class RequestCreate(Pricing):
     target_pro_id: Optional[str] = None
 
 
+class ServiceScheduleIn(BaseModel):
+    service_date: str = Field(..., pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+    service_time: str = Field(..., pattern=r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")
+    service_utc_offset_minutes: int = Field(-180, ge=-720, le=840)
+
+
 class StatusIn(BaseModel):
     status: Literal["em_andamento", "concluido", "cancelado", "pendente"]
     reason: str = Field("", max_length=500)
@@ -952,6 +958,66 @@ async def decide_application(rid: str, professional_id: str, body: ApplicationDe
     return (await enrich_requests([r], me.get("lat"), me.get("lng"), viewer_id=me["user_id"]))[0]
 
 
+@api.post("/requests/{rid}/schedule")
+async def propose_service_schedule(rid: str, body: ServiceScheduleIn, me: dict = Depends(onboarded)):
+    """A contractor proposes a start time after hiring for an until-filled vacancy."""
+    schedule = attendance_schedule(body.service_date, body.service_time, body.service_utc_offset_minutes)
+    stamp = now_iso()
+    proposal = {"service_date": body.service_date, "service_time": body.service_time,
+                "service_utc_offset_minutes": body.service_utc_offset_minutes,
+                "proposed_at": stamp}
+    result = await db.requests.find_one_and_update(
+        {"id": rid, "client_id": me["user_id"], "parent_request_id": {"$ne": None},
+         "availability_mode": "until_filled", "status": "aceito",
+         "professional_id": {"$ne": None}, "check_in_at": None,
+         "service_start_at": None},
+        {"$set": {"service_schedule_proposal": proposal, "updated_at": stamp}},
+        projection={"_id": 0}, return_document=ReturnDocument.AFTER)
+    if not result:
+        raise HTTPException(409, "Este compromisso não permite novo agendamento.")
+    conv = await get_or_create_conversation(result["client_id"], result["professional_id"], rid)
+    day = "/".join(reversed(body.service_date.split("-")))
+    await add_message(conv, None,
+        f'Proposta de início para "{result["title"]}": {day} às {body.service_time}. '
+        'Profissional, confirme o horário em Pedidos para liberar o check-in.',
+        system=True, notify_only=result["professional_id"], notice_title="Confirme o horário do serviço")
+    return (await enrich_requests([result], viewer_id=me["user_id"]))[0]
+
+
+@api.post("/requests/{rid}/schedule/confirm")
+async def confirm_service_schedule(rid: str, me: dict = Depends(onboarded)):
+    """Only professional confirmation activates attendance and absence deadlines."""
+    current = await db.requests.find_one(
+        {"id": rid, "professional_id": me["user_id"], "status": "aceito",
+         "parent_request_id": {"$ne": None}, "availability_mode": "until_filled",
+         "service_start_at": None}, {"_id": 0})
+    if not current or not current.get("service_schedule_proposal"):
+        raise HTTPException(409, "Não há horário aguardando sua confirmação.")
+    proposal = current["service_schedule_proposal"]
+    schedule = attendance_schedule(proposal["service_date"], proposal["service_time"],
+                                    proposal["service_utc_offset_minutes"])
+    changes = {**schedule, "service_date": proposal["service_date"], "service_time": proposal["service_time"],
+               "service_utc_offset_minutes": proposal["service_utc_offset_minutes"],
+               "service_schedule_confirmed_at": now_iso(), "updated_at": now_iso()}
+    changes.update(attendance_acceptance({**current, **schedule}))
+    result = await db.requests.find_one_and_update(
+        {"id": rid, "professional_id": me["user_id"], "status": "aceito",
+         "service_start_at": None, "service_schedule_proposal.proposed_at": proposal["proposed_at"],
+         "updated_at": current["updated_at"]},
+        {"$set": changes, "$unset": {"service_schedule_proposal": ""}},
+        projection={"_id": 0}, return_document=ReturnDocument.AFTER)
+    if not result:
+        raise HTTPException(409, "O horário foi alterado. Atualize seus pedidos.")
+    conv = await get_or_create_conversation(result["client_id"], me["user_id"], rid)
+    day = "/".join(reversed(result["service_date"].split("-")))
+    await add_message(conv, None,
+        f'Horário confirmado para "{result["title"]}": {day} às {result["service_time"]}. '
+        'O check-in com código está liberado. A tolerância é de 15 minutos; '
+        'após 1 hora sem check-in, poderá ser registrada falta.',
+        system=True, notify_only=result["client_id"], notice_title="Horário confirmado")
+    return (await enrich_requests([result], viewer_id=me["user_id"]))[0]
+
+
 @api.post("/requests/{rid}/status")
 async def change_status(rid: str, body: StatusIn, me: dict = Depends(onboarded)):
     uid = me["user_id"]
@@ -976,6 +1042,8 @@ async def change_status(rid: str, body: StatusIn, me: dict = Depends(onboarded))
     if before and body.status not in ("pendente", "cancelado") and before.get("attendance_policy_version") and before["status"] == "aceito" and before.get("attendance_due_at", "z") <= stamp:
         await record_absence(db, rid)
         raise HTTPException(409, "O prazo de 1 hora sem check-in terminou. A falta foi registrada; atualize os pedidos.")
+    if before and body.status == "em_andamento" and before.get("availability_mode") == "until_filled" and not before.get("service_schedule_confirmed_at"):
+        raise HTTPException(409, "O profissional precisa confirmar o horário antes do check-in.")
     if before and body.status in ("em_andamento", "concluido"):
         phase = "inicio" if body.status == "em_andamento" else "fim"
         field = "attendance_code_" + phase
@@ -1084,7 +1152,8 @@ async def issue_attendance_code(rid: str, body: AttendanceCodeIn, me: dict = Dep
     field = "attendance_code_" + body.phase
     result = await db.requests.update_one(
         {"id": rid, "client_id": me["user_id"], "status": required_status,
-         "professional_id": {"$ne": None}},
+         "professional_id": {"$ne": None},
+         "$or": [{"availability_mode": {"$ne": "until_filled"}}, {"service_schedule_confirmed_at": {"$ne": None}}]},
         {"$set": {field: {"salt": salt, "digest": hashlib.sha256((salt + code).encode()).hexdigest(),
                            "attempts": 0}}})
     if not result.matched_count:
