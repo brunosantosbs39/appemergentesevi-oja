@@ -3,6 +3,20 @@ from fastapi import HTTPException
 from pymongo import ReturnDocument
 
 
+async def require_publication_balance(db, uid, required_cents):
+    """Check the current balance without debiting or reserving anything."""
+    if required_cents <= 0:
+        return
+    row = await db.pix_balances.find_one({"_id": uid}, {"available_cents": 1})
+    available = (row or {}).get("available_cents", 0)
+    if available < required_cents:
+        raise HTTPException(409, {
+            "code": "insufficient_request_balance",
+            "available_cents": available,
+            "required_cents": required_cents,
+        })
+
+
 async def change_balance(db, uid, delta, session):
     if not delta:
         return

@@ -33,9 +33,9 @@ mocks["./PixWithdrawal"] = child.exports;
 vm.runInNewContext(transform(filename), { module: moduleMock, exports: moduleMock.exports,
   require: name => mocks[name] || req(name) }, { filename });
 const Component = moduleMock.exports.default;
-function render(status) {
+function render(status, props = {}) {
   return renderToStaticMarkup(React.createElement(Component, {
-    userId: "unit-test", wallet: { enabled: true, withdrawals_enabled: true, deposit_fee_estimate_cents: 99, available_cents: 901,
+    userId: "unit-test", ...props, wallet: { enabled: true, withdrawals_enabled: true, deposit_fee_estimate_cents: 99, available_cents: 901,
       operations: [{ id: "op", amount_cents: 1000, status, created_at: new Date().toISOString(), timed:true, slot:0,
         expires_at: new Date(Date.now()+59000).toISOString(), pix_copy_paste: "PIX-UNIT-TEST", qr_image: "YWJj",
         ...(status === "paid" ? { credited_cents: 901 } : {}) }] }
@@ -60,4 +60,9 @@ assert.match(paid, /Pagamento recebido/);
 assert.match(paid, /Creditado/);
 assert.match(paid, /Tarifa de recebimento/);
 assert.doesNotMatch(paid, /PIX-UNIT-TEST|data:image/);
+const embedded = render("pending", {embedded: true, initialAmount: "37,50"});
+assert.match(embedded, /Adicionar saldo via Pix/);
+assert.match(embedded, /37,50/);
+assert.match(embedded, /Ver Pix/);
+assert.doesNotMatch(embedded, /Áreas da carteira|Extrato de movimentações|<h1/);
 console.log("Production UI: pending Pix, QR, copy code, validity, real labels and paid state passed");

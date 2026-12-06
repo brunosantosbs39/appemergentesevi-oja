@@ -32,7 +32,7 @@ try:  # launched as `backend.server`
     from backend.attendance import schedule as attendance_schedule, acceptance as attendance_acceptance, enforce as enforce_attendance, absent as record_absence
     from backend.chat_contact import has_contact
     from backend.pricing import Pricing, cents, worker_offer, client_quote, present_message, present_request
-    from backend.service_funds import approve as reserve_service, refund as refund_service, checkout as checkout_service, settle as settle_service
+    from backend.service_funds import approve as reserve_service, refund as refund_service, checkout as checkout_service, settle as settle_service, require_publication_balance
     from backend.production_wallet import selected as real_selected, guard as real_guard
     from backend.companies import build_router as companies_router, owned as owned_company
     from backend.sandbox_wallet import build_router as wallet_router
@@ -52,7 +52,7 @@ except ModuleNotFoundError:  # launched from inside backend/ as `server`
     from attendance import schedule as attendance_schedule, acceptance as attendance_acceptance, enforce as enforce_attendance, absent as record_absence
     from chat_contact import has_contact
     from pricing import Pricing, cents, worker_offer, client_quote, present_message, present_request
-    from service_funds import approve as reserve_service, refund as refund_service, checkout as checkout_service, settle as settle_service
+    from service_funds import approve as reserve_service, refund as refund_service, checkout as checkout_service, settle as settle_service, require_publication_balance
     from production_wallet import selected as real_selected, guard as real_guard
     from companies import build_router as companies_router, owned as owned_company
     from sandbox_wallet import build_router as wallet_router
@@ -761,13 +761,19 @@ async def create_request(body: RequestCreate, background_tasks: BackgroundTasks,
                 {"user_id": body.target_pro_id, "role": {"$in": ["profissional", "contratante", "membro"]}}, {"_id": 1}):
             raise HTTPException(400, "Profissional inválido")
     await check_image(body.image, me["user_id"])
+    wallet_reservation = real_selected()
+    if wallet_reservation:
+        per_worker = body.total_cents()
+        if per_worker is None:
+            per_worker = cents(body.budget or 0)
+        await require_publication_balance(db, me["user_id"], per_worker * body.worker_count)
     doc = {"id": new_id(), "client_id": me["user_id"], "professional_id": None, **body.model_dump(),
            "status": "pendente", "client_reviewed": False, "pro_reviewed": False,
            "created_at": now_iso(), "updated_at": now_iso()}
     doc.update(attendance_schedule(body.service_date, body.service_time, body.service_utc_offset_minutes))
     doc["direct_invitation"] = bool(body.target_pro_id)
     doc["pricing_version"] = 1
-    doc["wallet_reservation"] = real_selected()
+    doc["wallet_reservation"] = wallet_reservation
     doc["quantity"] = float(body.quantity)
     if body.unit_cents is not None:
         doc["budget"] = body.total_cents() / 100
