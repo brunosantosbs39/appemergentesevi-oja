@@ -10,13 +10,13 @@ import { Button } from "@/components/ui/button";
 
 const money = n => ((n || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const labels = { pending: "Aguardando pagamento", paid: "Pagamento recebido", expired: "Pix expirado", failed: "Não concluído", review: "Em análise" };
-export default function ProductionWallet({ wallet, userId }) {
+export default function ProductionWallet({ wallet, userId, embedded = false, initialAmount }) {
   const { hash } = useLocation();
-  const area = ["#sacar-saldo", "#extrato"].includes(hash) ? hash : "#adicionar-saldo";
+  const area = !embedded && ["#sacar-saldo", "#extrato"].includes(hash) ? hash : "#adicionar-saldo";
   const api = useApi();
   const cache = useQueryClient();
   const [dialogId,setDialogId] = useState(null);
-  const [amount, setAmount] = useState("25,00");
+  const [amount, setAmount] = useState(initialAmount ?? "25,00");
   const [document, setDocument] = useState("");
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -107,7 +107,7 @@ export default function ProductionWallet({ wallet, userId }) {
     catch { toast.error("Selecione e copie o código no campo abaixo."); }
   }
   return <div className="motion-page min-w-0 space-y-4" data-testid="wallet-production">
-    <header><p className="text-xs text-muted-foreground">Seus pagamentos</p><h1 className="text-2xl font-bold">Carteira</h1></header>
+    {!embedded && <><header><p className="text-xs text-muted-foreground">Seus pagamentos</p><h1 className="text-2xl font-bold">Carteira</h1></header>
     <section className="motion-card rounded-xl border border-border bg-card p-4">
       <p className="text-sm text-muted-foreground">Saldo disponível</p><p className="motion-value mt-1 text-2xl font-bold tabular-nums">{money(wallet.available_cents)}</p>
       {wallet.pending_cents > 0 && <p className="mt-2 text-sm">A receber pelos serviços: {money(wallet.pending_cents)}</p>}
@@ -116,12 +116,12 @@ export default function ProductionWallet({ wallet, userId }) {
       {Object.entries({"#adicionar-saldo":"Depositar", "#sacar-saldo":"Sacar", "#extrato":"Extrato"}).map(([to, name]) =>
         <Link key={to} to={to} aria-current={area === to ? "page" : undefined}
           className={"motion-tap flex min-h-11 min-w-0 items-center justify-center rounded-lg border px-2 py-1.5 text-sm font-semibold " + (area === to ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card")}>{name}</Link>)}
-    </nav>
+    </nav></>}
     {area === "#adicionar-saldo" && <>
     {!wallet.enabled ? <p role="status">Depósitos Pix temporariamente indisponíveis.</p> : <form onSubmit={deposit} aria-busy={busy} id="adicionar-saldo" className="space-y-3 rounded-xl border border-border bg-card p-4">
       <h2 className="text-lg font-semibold">Adicionar saldo via Pix</h2>
-      <label className="block text-sm font-medium">Valor em reais<input aria-label="Valor do depósito" inputMode="decimal" className={input} value={amount} onChange={e => setAmount(e.target.value)} disabled={busy || (!!active && clock < sessionEnd)} required /></label>
-      <label className="block text-sm font-medium">Seu CPF ou CNPJ<input aria-label="CPF ou CNPJ" autoComplete="off" inputMode="numeric" maxLength={20} className={input} value={document} onChange={e => setDocument(e.target.value)} disabled={busy || (!!active && clock < sessionEnd)} required /></label>
+      <label className="block text-sm font-medium">Valor em reais<input aria-label="Valor do depósito" inputMode="decimal" className={input} value={amount} onChange={e => setAmount(e.target.value)} disabled={busy || active?.status === "review" || (!!active && clock < sessionEnd)} required /></label>
+      <label className="block text-sm font-medium">Seu CPF ou CNPJ<input aria-label="CPF ou CNPJ" autoComplete="off" inputMode="numeric" maxLength={20} className={input} value={document} onChange={e => setDocument(e.target.value)} disabled={busy || active?.status === "review" || (!!active && clock < sessionEnd)} required /></label>
       <p className="text-sm text-muted-foreground">De R$ 5 a R$ 100. A tarifa é descontada do depósito.</p>
       {depositCents >= 500 && depositCents <= 10000 && <div className="space-y-1 border-l-2 border-primary pl-3" role="status">
         <p>Valor do Pix: {money(depositCents)}</p>
@@ -130,7 +130,7 @@ export default function ProductionWallet({ wallet, userId }) {
         <p className="text-sm text-muted-foreground">Tarifa estimada. Confira o valor final no extrato.</p>
       </div>}
       {errorMessage && <p role="alert" className="text-sm text-destructive">{errorMessage}</p>}
-      <Button type="submit" className="min-h-11 w-full rounded-lg text-sm sm:w-auto" disabled={busy || (!!active && clock < sessionEnd)}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}{busy ? "Gerando Pix…" : "Adicionar saldo"}</Button>
+      <Button type="submit" className="min-h-11 w-full rounded-lg text-sm sm:w-auto" disabled={busy || active?.status === "review" || (!!active && clock < sessionEnd)}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}{busy ? "Gerando Pix…" : "Adicionar saldo"}</Button>
       {active?.status==="pending" && <Button type="button" variant="outline" onClick={()=>setDialogId(active.id)}>Ver Pix</Button>}
       {active?.status==="review" && <p role="status">Estamos conferindo o depósito. Não pague novamente; acompanhe a confirmação no extrato.</p>}
     </form>}
@@ -150,7 +150,7 @@ export default function ProductionWallet({ wallet, userId }) {
             <textarea aria-label="Pix Copia e Cola" readOnly rows={2} className={input} value={shown.pix_copy_paste} onFocus={e=>e.target.select()} />
             <Button onClick={()=>copy(shown.pix_copy_paste)}><Copy className="h-4 w-4" />Copiar Pix</Button>
           </> : <div className="mx-auto grid h-56 place-items-center" role="status"><Loader2 aria-hidden="true" className="animate-spin" /><p className="text-center text-sm">{codeError ? "Conexão indisponível. Tentando recuperar o Pix…" : "Preparando o QR Code…"}</p></div>}
-        </> : <div role="status" className="space-y-3"><p>{labels[shown?.status]}</p>{shown?.status==="expired" && <p>O tempo para pagar terminou. Se ainda não pagou, feche esta janela e solicite um novo Pix.</p>}{shown?.status==="paid" && <p>O valor confirmado já foi adicionado ao seu saldo.</p>}<Button variant="outline" onClick={()=>setDialogId(null)}>Voltar à carteira</Button></div>}
+        </> : <div role="status" className="space-y-3"><p>{labels[shown?.status]}</p>{shown?.status==="expired" && <p>O tempo para pagar terminou. Se ainda não pagou, feche esta janela e solicite um novo Pix.</p>}{shown?.status==="paid" && <p>O valor confirmado já foi adicionado ao seu saldo.</p>}<Button variant="outline" onClick={()=>setDialogId(null)}>{embedded ? "Voltar ao depósito" : "Voltar à carteira"}</Button></div>}
       </DialogContent>
     </Dialog>
     </>}

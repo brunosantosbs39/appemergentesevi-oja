@@ -13,6 +13,49 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ImageUpload } from "@/components/common/ImageUpload";
 import { LocationPicker } from "@/components/map/LocationPicker";
+import ProductionWallet from "@/components/wallet/ProductionWallet";
+
+const money = cents => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+function RequestTopUp({ balance, onClose, userId, targetPro }) {
+  const api = useApi();
+  const wallet = useQuery({
+    queryKey: ["wallet", userId],
+    queryFn: async () => (await api.get("/wallet")).data,
+    refetchInterval: 5000,
+  });
+  const available = wallet.data?.available_cents ?? balance.available_cents;
+  const missing = Math.max(0, balance.required_cents - available);
+  const fee = wallet.data?.deposit_fee_estimate_cents ?? 199;
+  const suggested = (Math.min(10000, Math.max(500, missing + fee)) / 100).toFixed(2).replace(".", ",");
+  return (
+    <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+      <DialogContent className="max-h-[90dvh] overflow-auto sm:max-w-md" data-testid="request-top-up-dialog">
+        <DialogHeader>
+          <DialogTitle>{missing ? "Saldo insuficiente" : "Saldo disponível"}</DialogTitle>
+          <DialogDescription>
+            {missing
+              ? "Seu saldo não cobre o valor da vaga. Adicione saldo via Pix sem sair do formulário."
+              : `Volte ao formulário e clique em ${targetPro ? "Enviar pedido" : "Publicar vaga"} novamente. Os dados foram mantidos.`}
+          </DialogDescription>
+        </DialogHeader>
+        {missing > 0 && <>
+          <p className="text-sm" role="status">Saldo atual: {money(available)}. Faltam {money(missing)}.</p>
+          {missing + fee > 10000 && <p className="text-sm text-muted-foreground">Pode ser necessário fazer mais de um Pix devido ao limite de R$ 100 por depósito.</p>}
+          {wallet.isError && <div role="alert"><p>Não foi possível atualizar a carteira.</p>
+            <Button type="button" variant="outline" onClick={() => wallet.refetch()}>Tentar novamente</Button></div>}
+          {!wallet.data && wallet.isPending && <p role="status">Carregando a carteira…</p>}
+          {wallet.data?.mode === "production" && <ProductionWallet wallet={wallet.data} userId={userId} embedded initialAmount={suggested} />}
+          {wallet.data && wallet.data.mode !== "production" && <p role="status">Depósitos Pix indisponíveis nesta versão.</p>}
+        </>}
+        <Button type="button" variant={missing ? "outline" : "default"} onClick={onClose}>
+          Voltar ao formulário
+        </Button>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 
 const Field = ({ label, children }) => (
   <div className="space-y-1.5">
@@ -39,6 +82,8 @@ export const RequestForm = ({ targetPro, onCreated, onClose }) => {
   const [pos, setPos] = useState(me.lat != null ? { lat: me.lat, lng: me.lng } : DEFAULT_POS);
   const [image, setImage] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [topUp, setTopUp] = useState(null);
+  const submitting = useRef(false);
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e?.target ? e.target.value : e }));
 
   const unit = f.branch_id ? companyList.data?.branches.find(b=>b.id===f.branch_id) : companyList.data?.companies.find(c=>c.id===f.company_id);
@@ -56,9 +101,11 @@ export const RequestForm = ({ targetPro, onCreated, onClose }) => {
   };
   const submit = async (e) => {
     e.preventDefault();
+    if (submitting.current || topUp) return;
     if (f.title.trim().length < 3) return toast.error("Descreva o serviço no título");
     if (f.availability_mode === "scheduled" && (!f.service_date || !f.service_time)) return toast.error("Informe o dia e o horário de início do serviço.");
     if (f.availability_mode === "scheduled" && new Date(`${f.service_date}T${f.service_time}:00`) <= new Date()) return toast.error("Escolha um horário futuro para o serviço.");
+    submitting.current = true;
     setBusy(true);
     try {
       const body = { ...f, address:savedAddress || f.address.trim(), service_time:f.availability_mode === "scheduled" ? f.service_time || null : null, service_utc_offset_minutes:f.availability_mode === "scheduled" && f.service_date && f.service_time ? -new Date(`${f.service_date}T${f.service_time}:00`).getTimezoneOffset() : -180, category_detail:f.category==="outros" ? f.category_detail.trim() : "", company_id:f.company_id||null, branch_id:f.branch_id||null, service_date:f.availability_mode === "scheduled" ? f.service_date || null : null, availability_mode:f.availability_mode, daily_count:Number(f.daily_count), expires_at: null, budget: null, unit_cents:f.budget===""?null:Math.round(Number(f.budget)*100), quantity:f.billing_type==="fixed"?1:Number(f.quantity), lat: pos.lat, lng: pos.lng, image, target_pro_id: targetPro?.user_id || null };
@@ -68,13 +115,17 @@ export const RequestForm = ({ targetPro, onCreated, onClose }) => {
       onCreated?.(data);
       onClose();
     } catch (err) {
-      toast.error(errMsg(err));
+      const detail = err.response?.data?.detail;
+      if (err.response?.status === 409 && detail?.code === "insufficient_request_balance") setTopUp(detail);
+      else toast.error(errMsg(err));
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   };
 
   return (
+    <>
     <form onSubmit={submit} className="space-y-4">
       {targetPro && (
         <div className="flex items-center gap-2 rounded-none bg-amber-50 p-3 text-sm text-amber-900" data-testid="request-target-banner">
@@ -144,6 +195,8 @@ export const RequestForm = ({ targetPro, onCreated, onClose }) => {
         {busy && <Loader2 className="h-4 w-4 animate-spin" />} {targetPro ? "Enviar pedido" : "Publicar vaga"}
       </Button>
     </form>
+    {topUp && <RequestTopUp balance={topUp} userId={me.user_id} targetPro={targetPro} onClose={() => setTopUp(null)} />}
+    </>
   );
 };
 
@@ -151,7 +204,7 @@ export const CreateRequestDialog = ({ open, onOpenChange, targetPro, onCreated }
   <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent className="max-h-[92vh] overflow-y-auto rounded-none sm:max-w-xl" data-testid="create-request-dialog">
       <DialogHeader className="sr-only">
-        <DialogTitle className="font-heading text-2xl font-extrabold">Publicar vaga</DialogTitle>
+        <DialogTitle className="font-heading text-2xl font-extrabold">{targetPro ? "Enviar pedido direto" : "Publicar vaga"}</DialogTitle>
         <DialogDescription>{targetPro ? "Envie o pedido ao profissional." : "Preencha os dados do serviço."}</DialogDescription>
       </DialogHeader>
       {open && <RequestForm targetPro={targetPro} onCreated={onCreated} onClose={() => onOpenChange(false)} />}
