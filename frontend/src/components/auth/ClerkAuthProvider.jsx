@@ -50,7 +50,7 @@ const BACKEND_URL = (process.env.REACT_APP_BACKEND_URL || "").replace(/\/$/, "")
 
 // Starts Clerk from the backend's runtime config, so deploy's live keys need no rebuild.
 // Must render inside <BrowserRouter> (see step 3) so Clerk navigates without reloading.
-export default function ClerkAuthProvider({ children }) {
+export default function ClerkAuthProvider({ children, silent = false }) {
   const navigate = useNavigate();
   const { resolvedTheme } = useTheme();
   const appearance = resolvedTheme === "light" ? lightAppearance : darkAppearance;
@@ -94,6 +94,7 @@ export default function ClerkAuthProvider({ children }) {
       navigate(dest.pathname + dest.search + dest.hash, { replace });
     }
   }
+  if (!config && silent) return null;
   if (!config) return <div className="auth-loading">
     <Logo />
     {unavailable ? <><h1>Vamos tentar novamente?</h1>
