@@ -27,7 +27,7 @@ export const RequestForm = ({ targetPro, onCreated, onClose }) => {
   const { me } = useMe();
   const [f, setF] = useState({
     billing_type: "fixed", quantity: "1", worker_count: "1",
-    company_id: "", branch_id: "", service_date: "", daily_count: "1",
+    company_id: "", branch_id: "", service_date: "", availability_mode: "scheduled", daily_count: "1",
     category: targetPro?.categories?.[0] || "eletricista",
     title: "",
     description: "",
@@ -57,12 +57,11 @@ export const RequestForm = ({ targetPro, onCreated, onClose }) => {
   const submit = async (e) => {
     e.preventDefault();
     if (f.title.trim().length < 3) return toast.error("Descreva o serviço no título");
-    if (!f.service_date || !f.service_time) return toast.error("Informe o dia e o horário de início do serviço.");
-    if (new Date(`${f.service_date}T${f.service_time}:00`) <= new Date()) return toast.error("Escolha um horário futuro para o serviço.");
-    if (f.expires_at && new Date(f.expires_at) > new Date(`${f.service_date}T${f.service_time}:00`)) return toast.error("O prazo para candidaturas deve ser anterior ou igual ao início do serviço.");
+    if (f.availability_mode === "scheduled" && (!f.service_date || !f.service_time)) return toast.error("Informe o dia e o horário de início do serviço.");
+    if (f.availability_mode === "scheduled" && new Date(`${f.service_date}T${f.service_time}:00`) <= new Date()) return toast.error("Escolha um horário futuro para o serviço.");
     setBusy(true);
     try {
-      const body = { ...f, address:savedAddress || f.address.trim(), service_time:f.service_time || null, service_utc_offset_minutes:f.service_date && f.service_time ? -new Date(`${f.service_date}T${f.service_time}:00`).getTimezoneOffset() : -180, category_detail:f.category==="outros" ? f.category_detail.trim() : "", company_id:f.company_id||null, branch_id:f.branch_id||null, service_date:f.service_date||null, daily_count:Number(f.daily_count), expires_at: f.expires_at ? new Date(f.expires_at).toISOString() : null, budget: null, unit_cents:f.budget===""?null:Math.round(Number(f.budget)*100), quantity:f.billing_type==="fixed"?1:Number(f.quantity), lat: pos.lat, lng: pos.lng, image, target_pro_id: targetPro?.user_id || null };
+      const body = { ...f, address:savedAddress || f.address.trim(), service_time:f.availability_mode === "scheduled" ? f.service_time || null : null, service_utc_offset_minutes:f.availability_mode === "scheduled" && f.service_date && f.service_time ? -new Date(`${f.service_date}T${f.service_time}:00`).getTimezoneOffset() : -180, category_detail:f.category==="outros" ? f.category_detail.trim() : "", company_id:f.company_id||null, branch_id:f.branch_id||null, service_date:f.availability_mode === "scheduled" ? f.service_date || null : null, availability_mode:f.availability_mode, daily_count:Number(f.daily_count), expires_at: null, budget: null, unit_cents:f.budget===""?null:Math.round(Number(f.budget)*100), quantity:f.billing_type==="fixed"?1:Number(f.quantity), lat: pos.lat, lng: pos.lng, image, target_pro_id: targetPro?.user_id || null };
       body.worker_count = targetPro ? 1 : Number(f.worker_count);
       const { data } = await api.post("/requests", body);
       toast.success(targetPro ? `Pedido enviado para ${targetPro.name}` : "Pedido publicado! Profissionais próximos já podem ver.");
@@ -108,11 +107,20 @@ export const RequestForm = ({ targetPro, onCreated, onClose }) => {
         <p className="text-xs text-muted-foreground">1 publicação = 1 função.</p>
         {f.budget !== "" && Number(f.worker_count) > 1 && <p className="text-sm font-medium">Por profissional: {(Number(f.budget)*(f.billing_type==="fixed"?1:Number(f.quantity))).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</p>}
       </>}
-      {<div className="grid gap-3 sm:grid-cols-2">
+      {!targetPro && <Field label="Disponibilidade da vaga">
+        <Select value={f.availability_mode} onValueChange={(mode) => setF(s => ({ ...s, availability_mode:mode, service_date: mode === "until_filled" ? "" : s.service_date, service_time: mode === "until_filled" ? "" : s.service_time }))}>
+          <SelectTrigger data-testid="request-availability-mode"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="scheduled">Até o início do serviço</SelectItem>
+            <SelectItem value="until_filled">Até preencher todas as posições</SelectItem>
+          </SelectContent>
+        </Select>
+      </Field>}
+      {(targetPro || f.availability_mode === "scheduled") && <div className="grid gap-3 sm:grid-cols-2">
         <label>Data do serviço<Input type="date" value={f.service_date} onChange={selectDate} required /></label>
         <label>Hora de início<Input ref={timeInput} type="time" value={f.service_time} onChange={set("service_time")} required /></label>
       </div>}
-      <p className="text-xs text-muted-foreground">A vaga sai do feed no início do serviço ou quando for preenchida.</p>
+      <p className="text-xs text-muted-foreground">{f.availability_mode === "until_filled" && !targetPro ? "A vaga permanece disponível até todas as posições serem preenchidas. Combine a data e a hora do serviço após a escolha dos profissionais." : "As candidaturas terminam automaticamente no início do serviço ou quando todas as posições forem preenchidas."}</p>
 
 
       <Field label={savedAddress ? "Endereço da unidade selecionada" : "Endereço do serviço"}>
@@ -126,10 +134,6 @@ export const RequestForm = ({ targetPro, onCreated, onClose }) => {
       {!targetPro && <Field label="Foto (opcional)">
         <ImageUpload value={image} onChange={setImage} className="h-32" testid="request-image" />
       </Field>}
-      {!targetPro && <details className="rounded-xl border border-border p-3">
-        <summary className="cursor-pointer text-sm font-medium">Encerrar candidaturas antes do início (opcional)</summary>
-        <div className="mt-3"><Input type="datetime-local" value={f.expires_at} onChange={set("expires_at")} /></div>
-      </details>}
       {(!targetPro || !!companyList.data?.companies.length) && <details className="rounded-xl border border-border p-3"><summary className="cursor-pointer text-sm font-medium">Empresa / filial (opcional)</summary><fieldset className="mt-3 space-y-3">
         <label className="block text-sm">Empresa<select className="mt-1 w-full border border-border bg-background p-2" value={f.company_id} onChange={e=>setF(s=>({...s,company_id:e.target.value,branch_id:""}))}><option value="">Pedido pessoal</option>{companyList.data?.companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
         {companyList.error&&<p role="alert">Não foi possível carregar empresas. Reabra o formulário para tentar novamente.</p>}
